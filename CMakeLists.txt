@@ -1,0 +1,19 @@
+
+cmake_minimum_required(VERSION 3.20)
+
+project(MagicBullet LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(RAYLIB REQUIRED IMPORTED_TARGET raylib)
+
+add_executable(magic_bullet
+    src/main.cpp
+    src/Player.cpp
+)
+
+target_link_libraries(magic_bullet
+    PRIVATE PkgConfig::RAYLIB
+)
