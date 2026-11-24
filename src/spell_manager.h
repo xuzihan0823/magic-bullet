@@ -1,0 +1,29 @@
+#ifndef TOUHOU_SPELL_MANAGER_H
+#define TOUHOU_SPELL_MANAGER_H
+
+#include "raylib.h"
+#include <functional>
+#include <vector>
+
+struct Spell // 飞行子弹
+{
+  Rectangle frame_rec;
+  Vector2 position;
+  Vector2 velocity;
+  std::function<Vector2(Vector2)> update_func;
+
+  void update();
+  void draw(const Texture2D &) const;
+};
+struct SpellManager {
+  Texture2D texture;
+  std::vector<Spell> spells;
+  SpellManager();
+  ~SpellManager();
+
+  void update();
+  void draw() const;
+  void add_spell(Rectangle, const Vector2 &, const Vector2 &,
+                 std::function<Vector2(Vector2)>);
+};
+#endif
