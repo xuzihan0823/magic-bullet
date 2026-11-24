@@ -1,0 +1,100 @@
+#include "enemy.h"
+#include "raylib.h"
+#include "raymath.h"
+#include <cmath>
+#include <cstdlib>
+
+const float ENEMY_FRAME_TIME{0.3F};
+const float ENEMY_COOLDOWN_TIME{3.0F};
+
+Enemy::Enemy(SpellManager &sm)
+    : spell_manager{sm}, behavior_update_func([this]() { cast_spell1(); }) {
+  Image sprite_sheet = LoadImage("assets/enemies.png");
+  texture = LoadTextureFromImage(sprite_sheet);
+  UnloadImage(sprite_sheet);
+}
+
+Enemy::~Enemy() { UnloadTexture(texture); }
+void Enemy::draw() const {
+  DrawTextureRec(texture, curr_frame_rec, position, WHITE);
+}
+auto Enemy::get_center_position() const -> Vector2 {
+  return {position.x + ENEMY_FRAME_WIDTH / 2,
+          position.y + ENEMY_FRAME_HEIGHT / 2};
+}
+void Enemy::update() {
+  update_frame();
+  behavior_update_func();
+}
+void Enemy::update_frame() {
+  frame_timer += GetFrameTime();
+  if (frame_timer >= ENEMY_FRAME_TIME) {
+    frame = (frame + 1) % 4; // 循环播放四帧动画
+    curr_frame_rec.x = frame * ENEMY_FRAME_WIDTH;
+    frame_timer = 0.0F;
+  }
+}
+void Enemy::cool_down() {
+  behavior_timer += GetFrameTime();
+  if (behavior_timer < ENEMY_COOLDOWN_TIME) {
+    return;
+  }
+  behavior_timer = 0.0F;
+  if (std::rand() % 100 < 70) {
+    behavior_update_func = [this]() { cast_spell1(); };
+
+  } else {
+    behavior_update_func = [this]() { cast_spell2(); };
+  }
+}
+void Enemy::cast_spell1() {
+  behavior_timer += GetFrameTime();
+  if (behavior_timer < 0.002F) {
+    return;
+  }
+  const Vector2 direction{std::cos(spell1_radian_degree),
+                          std::sin(spell1_radian_degree)};
+  const Rectangle spell_frame_rec{0.0F, 32.0F, 16.0F, 16.0F};
+  const Vector2 position{
+      Vector2Add(get_center_position(), Vector2Scale(direction, 16))};
+  const Vector2 velocity{Vector2Scale(direction, 300.0F)};
+  auto update_func = [](Vector2 velocity) {
+    return Vector2Length(velocity) > 50
+               ? Vector2Scale(velocity, 1.0F - 0.5F * GetFrameTime())
+               : velocity;
+  };
+  spell_manager.add_spell(spell_frame_rec, position, velocity, update_func);
+
+  behavior_timer = 0.0F;
+  spell1_radian_degree += 0.1F;
+  if (spell1_radian_degree >= 21 * PI) {
+    spell1_radian_degree = 0.0F;
+    behavior_update_func = [this]() { cool_down(); };
+  }
+}
+void Enemy::cast_spell2() {
+  behavior_timer += GetFrameTime();
+  if (behavior_timer < 0.02F) {
+    return;
+  }
+  const Rectangle spell_frame_rec{96.0F, 32.0F, 16.0F, 16.0F};
+  const Vector2 position{150.0f + spell2_count % 20 * 40.0F,
+                         50.0F + spell2_count / 20 * 40.0F};
+
+  const float random_angle =
+      static_cast<float>(std::rand() / (RAND_MAX + 1.0)) * 2.0F * PI;
+  const Vector2 velocity = Vector2Scale(
+      {std::cos(random_angle), std::sin(random_angle)}, 50.0F);
+  auto update_func = [](Vector2 velocity) {
+    return Vector2Scale(velocity, 1.0F + 0.5F * GetFrameTime());
+  };
+
+  spell_manager.add_spell(spell_frame_rec, position, velocity, update_func);
+
+  behavior_timer = 0.0F;
+  ++spell2_count;
+  if (spell2_count >= 400) {
+    spell2_count = 0;
+    behavior_update_func = [this]() { cool_down(); };
+  }
+}
