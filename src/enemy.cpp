@@ -15,6 +15,7 @@ Enemy::Enemy(SpellManager &sm)
 }
 
 Enemy::~Enemy() { UnloadTexture(texture); }
+
 void Enemy::draw() const {
   DrawTextureRec(texture, curr_frame_rec, position, WHITE);
 }
@@ -30,7 +31,7 @@ void Enemy::update_frame() {
   frame_timer += GetFrameTime();
   if (frame_timer >= ENEMY_FRAME_TIME) {
     frame = (frame + 1) % 4; // 循环播放四帧动画
-    curr_frame_rec.x = frame * ENEMY_FRAME_WIDTH;
+    curr_frame_rec.x = ENEMY_FRAME_START_X + frame * ENEMY_FRAME_STRIDE;
     frame_timer = 0.0F;
   }
 }
@@ -83,8 +84,8 @@ void Enemy::cast_spell2() {
 
   const float random_angle =
       static_cast<float>(std::rand() / (RAND_MAX + 1.0)) * 2.0F * PI;
-  const Vector2 velocity = Vector2Scale(
-      {std::cos(random_angle), std::sin(random_angle)}, 50.0F);
+  const Vector2 velocity =
+      Vector2Scale({std::cos(random_angle), std::sin(random_angle)}, 50.0F);
   auto update_func = [](Vector2 velocity) {
     return Vector2Scale(velocity, 1.0F + 0.5F * GetFrameTime());
   };

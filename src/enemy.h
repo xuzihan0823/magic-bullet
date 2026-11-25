@@ -5,13 +5,17 @@
 #include "spell_manager.h"
 #include <functional>
 
-const float ENEMY_FRAME_WIDTH{64.0F};  // ENEMY图片宽度
-const float ENEMY_FRAME_HEIGHT{64.0F}; // ENEMY图片高度
+const float ENEMY_FRAME_WIDTH{70.0F};  // ENEMY图片宽度
+const float ENEMY_FRAME_HEIGHT{70.0F}; // ENEMY图片高度
+const float ENEMY_FRAME_START_X{10.0F};
+const float ENEMY_FRAME_START_Y{35.0F};
+const float ENEMY_FRAME_STRIDE{80.0F};
 
 struct Enemy {
   Texture2D texture;
-  int frame{0};
-  Rectangle curr_frame_rec{0.0F, 0.0F, ENEMY_FRAME_WIDTH, ENEMY_FRAME_HEIGHT};
+  int frame{0}; // 当前帧数
+  Rectangle curr_frame_rec{ENEMY_FRAME_START_X, ENEMY_FRAME_START_Y,
+                           ENEMY_FRAME_WIDTH, ENEMY_FRAME_HEIGHT};
 
   Vector2 position{
       static_cast<float>(GetScreenWidth() / 2 - ENEMY_FRAME_WIDTH / 2),
