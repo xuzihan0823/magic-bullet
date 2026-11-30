@@ -10,6 +10,8 @@ struct Spell // 飞行子弹
   Rectangle frame_rec;
   Vector2 position;
   Vector2 velocity;
+  float rotation{0.0F};
+  bool from_player{false};
   std::function<Vector2(Vector2)> update_func;
 
   void update();
@@ -24,6 +26,7 @@ struct SpellManager {
   void update();
   void draw() const;
   void add_spell(Rectangle, const Vector2 &, const Vector2 &,
-                 std::function<Vector2(Vector2)>);
+                 std::function<Vector2(Vector2)>, float rotation = 0.0F,
+                 bool from_player = false);
 };
 #endif

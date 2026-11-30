@@ -1,15 +1,17 @@
 #pragma once
 #include "raylib.h"
+#include "spell_manager.h"
+
 static constexpr float PLAYER_FRAME_START_X = 16.0F;
 class Player {
 public:
   Texture2D texture; // 玩家贴图
-  Player();
+  Player(SpellManager &sm);
   ~Player();
   void draw() const;
-  void update();
-
-  void update(float deltaTime, int screenWidth, int screenHeight);
+  void update(Vector2 target_pos);
+  SpellManager &spell_manager;
+  float shoot_timer = 0.0f;
 
 private:
   void update_frame();

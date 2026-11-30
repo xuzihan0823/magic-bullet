@@ -55,7 +55,7 @@ void Enemy::cast_spell1() {
   }
   const Vector2 direction{std::cos(spell1_radian_degree),
                           std::sin(spell1_radian_degree)};
-  const Rectangle spell_frame_rec{0.0F, 32.0F, 16.0F, 16.0F};
+  const Rectangle spell_frame_rec{380.0F, 211.0F, 24.0F, 24.0F};
   const Vector2 position{
       Vector2Add(get_center_position(), Vector2Scale(direction, 16))};
   const Vector2 velocity{Vector2Scale(direction, 300.0F)};
@@ -78,7 +78,7 @@ void Enemy::cast_spell2() {
   if (behavior_timer < 0.02F) {
     return;
   }
-  const Rectangle spell_frame_rec{96.0F, 32.0F, 16.0F, 16.0F};
+  const Rectangle spell_frame_rec{412.0F, 211.0F, 24.0F, 24.0F};
   const Vector2 position{150.0f + spell2_count % 20 * 40.0F,
                          50.0F + spell2_count / 20 * 40.0F};
 

@@ -8,11 +8,6 @@ SpellManager::SpellManager() {
   UnloadImage(sprite_sheet);
 }
 SpellManager::~SpellManager() { UnloadTexture(texture); } // 卸载贴图
-void SpellManager::update() {
-  for (auto &spell : spells) {
-    spell.update();
-  }
-}
 
 void SpellManager::draw() const {
   for (auto &spell : spells) {
@@ -22,13 +17,15 @@ void SpellManager::draw() const {
 }
 void SpellManager::add_spell(const Rectangle frame_rec, const Vector2 &position,
                              const Vector2 &velocity,
-                             std::function<Vector2(Vector2)> update_func) {
+                             std::function<Vector2(Vector2)> update_func,
+                             float rotation, bool from_player) {
   Spell new_spell;
   new_spell.frame_rec = frame_rec;
   new_spell.position = position;
   new_spell.velocity = velocity;
   new_spell.update_func = update_func;
-
+  new_spell.from_player = from_player;
+  new_spell.rotation = rotation;
   spells.push_back(new_spell);
 }
 void Spell::update() {
@@ -37,5 +34,16 @@ void Spell::update() {
   position = Vector2Add(position, scaled_velocity);
 }
 void Spell::draw(const Texture2D &texture) const {
-  DrawTextureRec(texture, frame_rec, position, WHITE);
+  Rectangle dest{position.x, position.y, frame_rec.width, frame_rec.height};
+  Vector2 origin{frame_rec.width / 2.0F, frame_rec.height / 2.0F};
+  DrawTexturePro(texture, frame_rec, dest, origin, rotation, WHITE);
+}
+void SpellManager::update() {
+  for (auto &spell : spells) {
+    spell.update();
+  }
+  std::erase_if(spells, [](const Spell &s) {
+    return s.position.x < -50 || s.position.x > GetScreenWidth() + 50 ||
+           s.position.y < -50 || s.position.y > GetScreenHeight() + 50;
+  });
 }
