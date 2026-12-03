@@ -15,6 +15,8 @@ add_executable(magic_bullet
     src/Player.cpp
     src/spell_manager.cpp
     src/enemy.cpp
+    src/menu.cpp
+    
 )
 
 target_link_libraries(magic_bullet
