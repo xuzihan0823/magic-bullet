@@ -2,6 +2,7 @@
 #include "raylib.h"
 #include "raymath.h"
 #include "spell_manager.h"
+#include <algorithm>
 #include <cmath>
 const float PLAYER_FRAME_TIME{0.3F}; // 规定每0.3秒才换动作
 Player::Player(SpellManager &sm) : spell_manager{sm} {
@@ -14,6 +15,43 @@ Player::~Player() {
 }
 void Player::draw() const {
   DrawTextureRec(texture, curr_frame_rec, position, WHITE);
+  draw_hp();
+}
+
+void Player::draw_hp() const {
+  constexpr float bar_w = 180.0f;
+  constexpr float bar_h = 18.0f;
+  constexpr float margin = 20.0f;
+
+  float bar_x = static_cast<float>(GetScreenWidth()) - bar_w - margin;
+  float bar_y = margin;
+
+  float ratio =
+      max_hp > 0 ? static_cast<float>(std::max(0, hp)) / max_hp : 0.0f;
+  Color bar_color = GREEN;
+  if (ratio <= 0.25f) {
+    bar_color = RED;
+  } else if (ratio <= 0.5f) {
+    bar_color = GOLD;
+  }
+
+  DrawText("HP", static_cast<int>(bar_x) - 36, static_cast<int>(bar_y) - 1, 20,
+           RAYWHITE);
+  DrawRectangleRec({bar_x, bar_y, bar_w, bar_h}, Color{40, 48, 78, 220});
+  DrawRectangleRec({bar_x, bar_y, bar_w * ratio, bar_h}, bar_color);
+  DrawRectangleLinesEx({bar_x, bar_y, bar_w, bar_h}, 2.0f, RAYWHITE); // 边框
+
+  const char *hp_text = TextFormat("%d / %d", std::max(0, hp), max_hp);
+  int text_w = MeasureText(hp_text, 16);
+  DrawText(hp_text, static_cast<int>(bar_x + bar_w - text_w),
+           static_cast<int>(bar_y + bar_h + 4), 16, RAYWHITE);
+}
+
+void Player::take_damage(int dmg) {
+  if (dmg <= 0) {
+    return;
+  }
+  hp = std::max(0, hp - dmg);
 }
 void Player::update(Vector2 target_pos) {
   timer += GetFrameTime();

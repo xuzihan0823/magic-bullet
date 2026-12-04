@@ -1,46 +1,130 @@
 #include "Player.h"
 #include "enemy.h"
+#include "menu.h"
 #include "raylib.h"
 #include "spell_manager.h"
+#include <memory>
+
+enum class AppState { MENU, PLAYING, GAME_OVER };
+
+static void handle_collisions(SpellManager &sm, Player &player, Enemy &enemy) {
+  const Vector2 player_center = player.get_center_position();
+  const Vector2 enemy_center = enemy.get_center_position();
+
+  for (auto &spell : sm.spells) {
+    if (!spell.alive) {
+      continue;
+    }
+
+    const float spell_radius = spell.frame_rec.width * 0.4f;
+
+    if (spell.from_player) {
+      if (CheckCollisionCircles(spell.position, spell_radius, enemy_center,
+                                ENEMY_HIT_RADIUS)) {
+        enemy.take_damage(1);
+        spell.alive = false;
+      }
+    } else {
+      if (CheckCollisionCircles(spell.position, spell_radius, player_center,
+                                PLAYER_HIT_RADIUS)) {
+        player.take_damage(1);
+        spell.alive = false;
+      }
+    }
+  }
+
+  // 当帧立刻清掉命中的子弹，避免多画一帧
+  std::erase_if(sm.spells, [](const Spell &s) { return !s.alive; });
+}
 
 int main() {
-  // 1. 初始化窗口
   constexpr int screenWidth = 960;
   constexpr int screenHeight = 720;
 
   InitWindow(screenWidth, screenHeight, "Magic Shooting Game");
   SetTargetFPS(60);
+  SetExitKey(KEY_NULL); // 避免按 ESC 直接关窗口，方便战斗中返回菜单
 
   {
-    // 2. 创建游戏对象
-    Player player;
-    SpellManager spellManager;
-    Enemy enemy(spellManager);
+    AppState state = AppState::MENU;
+    bool shouldExit = false;
+    bool player_won = false;
+    Menu menu;
 
-    // 3. 游戏主循环
-    while (!WindowShouldClose()) {
-      // 更新游戏逻辑
-      player.update();
-      enemy.update();
-      spellManager.update();
+    // 声明顺序：先 spellManager，后 player 和
+    // enemy（离开作用域时会自动逆序析构）
+    std::unique_ptr<SpellManager> spellManager;
+    std::unique_ptr<Player> player;
+    std::unique_ptr<Enemy> enemy;
 
-      // 绘制游戏画面
+    while (!WindowShouldClose() && !shouldExit) {
+      // 1. 更新逻辑
+      if (state == AppState::MENU) {
+        MenuAction action = menu.update();
+        if (action == MenuAction::START_GAME) {
+          // 先释放上一局（如果有），再按新顺序重建
+          enemy.reset();
+          player.reset();
+          spellManager = std::make_unique<SpellManager>();
+          player = std::make_unique<Player>(*spellManager);
+          enemy = std::make_unique<Enemy>(*spellManager);
+
+          state = AppState::PLAYING;
+        } else if (action == MenuAction::EXIT_GAME) {
+          shouldExit = true;
+        }
+      } else if (state == AppState::PLAYING) {
+        if (IsKeyPressed(KEY_ESCAPE)) {
+          menu.current_page = Menu::Page::MAIN;
+          state = AppState::MENU;
+        } else {
+          player->update(enemy->get_center_position());
+          enemy->update();
+          spellManager->update();
+          handle_collisions(*spellManager, *player, *enemy);
+
+          if (!enemy->is_alive()) {
+            player_won = true;
+            state = AppState::GAME_OVER;
+          } else if (!player->is_alive()) {
+            player_won = false;
+            state = AppState::GAME_OVER;
+          }
+        }
+      } else if (state == AppState::GAME_OVER) {
+        if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) ||
+            IsKeyPressed(KEY_ESCAPE)) {
+          menu.current_page = Menu::Page::MAIN;
+          state = AppState::MENU;
+        }
+      }
+
+      // 2. 绘制画面
       BeginDrawing();
+      ClearBackground({15, 18, 32, 255});
 
-      ClearBackground(RAYWHITE);
+      if (state == AppState::MENU) {
+        menu.draw();
+      } else if (state == AppState::PLAYING) {
+        enemy->draw();
+        spellManager->draw();
+        player->draw();
+        DrawFPS(10, 10);
+      } else if (state == AppState::GAME_OVER) {
+        const char *title = player_won ? "YOU WIN!" : "GAME OVER";
+        Color title_color = player_won ? GOLD : RED;
+        int title_w = MeasureText(title, 56);
+        DrawText(title, (screenWidth - title_w) / 2, 280, 56, title_color);
 
-      enemy.draw();
-      spellManager.draw();
-      player.draw();
-
-      DrawFPS(10, 10);
+        const char *hint = "Press ENTER or ESC to return to menu";
+        int hint_w = MeasureText(hint, 22);
+        DrawText(hint, (screenWidth - hint_w) / 2, 370, 22, RAYWHITE);
+      }
 
       EndDrawing();
     }
   }
 
-  // 4. 关闭窗口
   CloseWindow();
-
   return 0;
 }

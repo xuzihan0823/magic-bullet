@@ -1,6 +1,7 @@
 #include "enemy.h"
 #include "raylib.h"
 #include "raymath.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 
@@ -18,6 +19,34 @@ Enemy::~Enemy() { UnloadTexture(texture); }
 
 void Enemy::draw() const {
   DrawTextureRec(texture, curr_frame_rec, position, WHITE);
+  draw_hp();
+}
+
+void Enemy::draw_hp() const {
+  constexpr float bar_w = 320.0f;
+  constexpr float bar_h = 16.0f;
+  float bar_x = (static_cast<float>(GetScreenWidth()) - bar_w) / 2.0f;//居中的血条
+  constexpr float bar_y = 32.0f;
+
+  float ratio =
+      max_hp > 0 ? static_cast<float>(std::max(0, hp)) / max_hp : 0.0f;
+
+  DrawText("BOSS", static_cast<int>(bar_x) - 58, static_cast<int>(bar_y) - 2,
+           20, RAYWHITE);
+  DrawRectangleRec({bar_x, bar_y, bar_w, bar_h}, Color{40, 48, 78, 220});
+  DrawRectangleRec({bar_x, bar_y, bar_w * ratio, bar_h}, RED);
+  DrawRectangleLinesEx({bar_x, bar_y, bar_w, bar_h}, 2.0f, RAYWHITE);
+
+  const char *hp_text = TextFormat("%d / %d", std::max(0, hp), max_hp);
+  DrawText(hp_text, static_cast<int>(bar_x + bar_w) + 10,
+           static_cast<int>(bar_y) - 1, 18, RAYWHITE);
+}
+
+void Enemy::take_damage(int dmg) {
+  if (dmg <= 0) {
+    return;
+  }
+  hp = std::max(0, hp - dmg);
 }
 auto Enemy::get_center_position() const -> Vector2 {
   return {position.x + ENEMY_FRAME_WIDTH / 2,

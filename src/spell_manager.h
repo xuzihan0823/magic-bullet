@@ -12,6 +12,7 @@ struct Spell // 飞行子弹
   Vector2 velocity;
   float rotation{0.0F};
   bool from_player{false};
+  bool alive{true}; // 判断飞弹是否还存在的
   std::function<Vector2(Vector2)> update_func;
 
   void update();

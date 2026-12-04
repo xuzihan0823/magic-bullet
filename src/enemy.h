@@ -11,6 +11,7 @@ const float ENEMY_FRAME_START_X{10.0F};
 const float ENEMY_FRAME_START_Y{35.0F};
 const float ENEMY_FRAME_STRIDE{80.0F};
 
+static constexpr float ENEMY_HIT_RADIUS = 15.0f;
 struct Enemy {
   Texture2D texture;
   int frame{0}; // 当前帧数
@@ -25,10 +26,16 @@ struct Enemy {
   SpellManager &spell_manager;
   std::function<void()> behavior_update_func;
 
+  int hp{100};
+  int max_hp = {100};
+  void take_damage(int dmg);
+  bool is_alive() const { return hp > 0; }
+
   Enemy(SpellManager &);
   ~Enemy();
 
   void draw() const;
+  void draw_hp() const;
   void update();
   void update_frame();
 

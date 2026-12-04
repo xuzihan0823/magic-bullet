@@ -43,7 +43,8 @@ void SpellManager::update() {
     spell.update();
   }
   std::erase_if(spells, [](const Spell &s) {
-    return s.position.x < -50 || s.position.x > GetScreenWidth() + 50 ||
-           s.position.y < -50 || s.position.y > GetScreenHeight() + 50;
-  });
+    return !s.alive || s.position.x < -50 ||
+           s.position.x > GetScreenWidth() + 50 || s.position.y < -50 ||
+           s.position.y > GetScreenHeight() + 50;
+  }); // 对弹药的清除处理
 }
