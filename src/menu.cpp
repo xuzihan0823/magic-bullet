@@ -1,4 +1,5 @@
 #include "menu.h"
+#include "raylib.h"
 void Menu::draw() const {
   Vector2 mouse = GetMousePosition(); // 获取鼠标位置向量
   int sw = GetScreenWidth();
@@ -37,7 +38,7 @@ void Menu::draw_button(Rectangle rect, const char *text, int font_size,
 }
 MenuAction Menu::update() {
   // 没点左键直接返回
-  if (!IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+  if (!IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
     return MenuAction::NONE;
   }
 
@@ -53,7 +54,7 @@ MenuAction Menu::update() {
     if (CheckCollisionPointRec(mouse, make_center_btn(260))) {
       selected_level = 1;
       return MenuAction::START_GAME;
-    } else if (CheckCollisionPointRec(mouse, make_center_btn(440))) {
+    } else if (CheckCollisionPointRec(mouse, make_center_btn(340))) {
       current_page = Page::MAIN;
     }
   }
