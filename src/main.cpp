@@ -1,5 +1,5 @@
 #include "Player.h"
-#include "enemy.h"
+#include "enemy_manager.h"
 #include "menu.h"
 #include "raylib.h"
 #include "spell_manager.h"
@@ -7,9 +7,9 @@
 
 enum class AppState { MENU, PLAYING, GAME_OVER };
 
-static void handle_collisions(SpellManager &sm, Player &player, Enemy &enemy) {
+static void handle_collisions(SpellManager &sm, Player &player,
+                              EnemyManager &em) {
   const Vector2 player_center = player.get_center_position();
-  const Vector2 enemy_center = enemy.get_center_position();
 
   for (auto &spell : sm.spells) {
     if (!spell.alive) {
@@ -19,10 +19,17 @@ static void handle_collisions(SpellManager &sm, Player &player, Enemy &enemy) {
     const float spell_radius = spell.frame_rec.width * 0.4f;
 
     if (spell.from_player) {
-      if (CheckCollisionCircles(spell.position, spell_radius, enemy_center,
-                                ENEMY_HIT_RADIUS)) {
-        enemy.take_damage(1);
-        spell.alive = false;
+      for (auto &enemy : em.enemies) {
+        if (!enemy || !enemy->is_alive()) {
+          continue;
+        }
+        if (CheckCollisionCircles(spell.position, spell_radius,
+                                  enemy->get_center_position(),
+                                  enemy->get_hit_radius())) {
+          enemy->take_damage(1);
+          spell.alive = false;
+          break;
+        }
       }
     } else {
       if (CheckCollisionCircles(spell.position, spell_radius, player_center,
@@ -52,10 +59,10 @@ int main() {
     Menu menu;
 
     // 声明顺序：先 spellManager，后 player 和
-    // enemy（离开作用域时会自动逆序析构）
+    // enemyManager（离开作用域时会自动逆序析构）
     std::unique_ptr<SpellManager> spellManager;
     std::unique_ptr<Player> player;
-    std::unique_ptr<Enemy> enemy;
+    std::unique_ptr<EnemyManager> enemyManager;
 
     while (!WindowShouldClose() && !shouldExit) {
       // 1. 更新逻辑
@@ -63,11 +70,12 @@ int main() {
         MenuAction action = menu.update();
         if (action == MenuAction::START_GAME) {
           // 先释放上一局（如果有），再按新顺序重建
-          enemy.reset();
+          enemyManager.reset();
           player.reset();
           spellManager = std::make_unique<SpellManager>();
           player = std::make_unique<Player>(*spellManager);
-          enemy = std::make_unique<Enemy>(*spellManager);
+          enemyManager = std::make_unique<EnemyManager>(*spellManager);
+          enemyManager->spawn<Enemy>();
 
           state = AppState::PLAYING;
         } else if (action == MenuAction::EXIT_GAME) {
@@ -78,12 +86,13 @@ int main() {
           menu.current_page = Menu::Page::MAIN;
           state = AppState::MENU;
         } else {
-          player->update(enemy->get_center_position());
-          enemy->update();
+          const Vector2 player_pos = player->get_center_position();
+          player->update(enemyManager->get_nearest_enemy_pos(player_pos));
+          enemyManager->update(player_pos);
           spellManager->update();
-          handle_collisions(*spellManager, *player, *enemy);
+          handle_collisions(*spellManager, *player, *enemyManager);
 
-          if (!enemy->is_alive()) {
+          if (enemyManager->empty()) {
             player_won = true;
             state = AppState::GAME_OVER;
           } else if (!player->is_alive()) {
@@ -106,7 +115,7 @@ int main() {
       if (state == AppState::MENU) {
         menu.draw();
       } else if (state == AppState::PLAYING) {
-        enemy->draw();
+        enemyManager->draw();
         spellManager->draw();
         player->draw();
         DrawFPS(10, 10);

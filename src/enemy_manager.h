@@ -12,6 +12,9 @@
 class EnemyManager {
 public:
   Texture2D texture;
+  Texture2D boss_texture;
+  Texture2D enemy1_texture;
+  Texture2D enemy2_texture;
   SpellManager &spell_manager;
   std::vector<std::unique_ptr<Enemy>> enemies;
 

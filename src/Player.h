@@ -4,6 +4,7 @@
 
 static constexpr float PLAYER_FRAME_START_X = 16.0F;
 static constexpr float PLAYER_HIT_RADIUS = 3.0f;
+static constexpr float PLAYER_SHOOT_SPECTRUM = 0.3f;
 class Player {
 public:
   Texture2D texture; // 玩家贴图
