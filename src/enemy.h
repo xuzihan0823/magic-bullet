@@ -9,11 +9,7 @@ const float ENEMY_FRAME_HEIGHT{70.0F}; // ENEMY图片高度
 const float ENEMY_FRAME_START_X{10.0F};
 const float ENEMY_FRAME_START_Y{35.0F};
 const float ENEMY_FRAME_STRIDE{80.0F};
-
-const float BOSS_FRAME_WIDTH{140.0F};
-const float BOSS_FRAME_HEIGHT{140.0F};
-constexpr int BOSS_FRAME_COUNT = 7;
-constexpr int BOSS_SHEET_COLS = 5;
+constexpr float ENEMY_FRAME_TIME{0.3F};
 
 const float ENEMY1_FRAME_WIDTH{80.0F};
 const float ENEMY1_FRAME_HEIGHT{124.0F};
@@ -25,7 +21,6 @@ constexpr int ENEMY2_IDLE_FRAMES = 7;
 constexpr int ENEMY2_DASH_FRAMES = 5;
 
 static constexpr float ENEMY_HIT_RADIUS = 15.0f;
-static constexpr float BOSS_HIT_RADIUS = 35.0f;
 
 class Enemy {
 public:
@@ -34,12 +29,11 @@ public:
                            ENEMY_FRAME_WIDTH,
                            ENEMY_FRAME_HEIGHT}; // 敌人显示样式
 
-  Vector2 boss_position{
-      static_cast<float>(GetScreenWidth() / 2 - ENEMY_FRAME_WIDTH / 2),
-      ENEMY_FRAME_HEIGHT};
-  Vector2 position{boss_position};       // 当前实时位置
-  Vector2 random_spawn_position{};       // 普通敌人出生位置
-  Vector2 spawn_position{boss_position}; // 初始生成位置
+  Vector2 position{
+      static_cast<float>(GetScreenWidth() / 2) - ENEMY_FRAME_WIDTH / 2.0F,
+      ENEMY_FRAME_HEIGHT};             // 当前实时位置
+  Vector2 random_spawn_position{};     // 普通敌人出生位置
+  Vector2 spawn_position{position};    // 初始生成位置
   Vector2 target_player_pos{0.0f, 0.0f}; // 最近一次更新的玩家位置
   Vector2 velocity{0.0f, 0.0f};
   float move_speed{100.0f};
@@ -51,11 +45,10 @@ public:
   std::function<void()> behavior_update_func;
 
   float hit_radius{ENEMY_HIT_RADIUS};
-  bool is_boss{true};
+  bool is_boss{false};
   int hp{100};
-  int max_hp = {100};
+  int max_hp{100};
 
-  Enemy(SpellManager &);
   Enemy(SpellManager &sm, Vector2 spawn_pos, int max_hp = 100,
         float move_speed = 100.0f, float hit_radius = ENEMY_HIT_RADIUS,
         bool is_boss = false);
@@ -81,14 +74,11 @@ protected:
   virtual void update_move(Vector2 player_pos, float dt) {}
   virtual void update_frame();
 
-  void cool_down();
-
-  float spell1_radian_degree{0.0F};
-  int spell1_step{0};
-  void cast_spell1();
-
-  int spell2_count{0};
-  void cast_spell2();
+  // 子类可复用的基础弹幕发射原语
+  void fire_aimed_bullet(float speed,
+                         Rectangle frame_rec = {412.0F, 211.0F, 24.0F, 24.0F});
+  void fire_ring_bullets(int count, float speed, float angle_offset = 0.0F,
+                         Rectangle frame_rec = {412.0F, 211.0F, 24.0F, 24.0F});
 };
 class Normal_enemy_1 : public Enemy {
 public:

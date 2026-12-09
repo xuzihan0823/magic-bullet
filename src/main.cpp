@@ -1,4 +1,5 @@
 #include "Player.h"
+#include "boss_enemy.h"
 #include "enemy_manager.h"
 #include "menu.h"
 #include "raylib.h"
@@ -75,7 +76,7 @@ int main() {
           spellManager = std::make_unique<SpellManager>();
           player = std::make_unique<Player>(*spellManager);
           enemyManager = std::make_unique<EnemyManager>(*spellManager);
-          enemyManager->spawn<Enemy>();
+          enemyManager->spawn<BossEnemy>();
 
           state = AppState::PLAYING;
         } else if (action == MenuAction::EXIT_GAME) {

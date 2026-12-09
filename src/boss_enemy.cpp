@@ -1,0 +1,127 @@
+#include "boss_enemy.h"
+#include "raymath.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+
+namespace {
+constexpr float BOSS_COOLDOWN_TIME{3.0F};
+} // namespace
+
+BossEnemy::BossEnemy(SpellManager &sm)
+    : Enemy(sm,
+            Vector2{static_cast<float>(GetScreenWidth()) / 2.0F -
+                        BOSS_FRAME_WIDTH / 2.0F,
+                    50.0F},
+            /*max_hp=*/100, /*move_speed=*/0.0F,
+            /*hit_radius=*/BOSS_HIT_RADIUS, /*is_boss=*/true) {
+  curr_frame_rec = {0.0F, 0.0F, BOSS_FRAME_WIDTH, BOSS_FRAME_HEIGHT};
+  behavior_update_func = [this]() { cast_spell1(); };
+}
+
+void BossEnemy::draw_hp() const {
+  constexpr float bar_w = 320.0f;
+  constexpr float bar_h = 16.0f;
+  const float bar_x =
+      (static_cast<float>(GetScreenWidth()) - bar_w) / 2.0f; // 居中的血条
+  constexpr float bar_y = 32.0f;
+
+  const float ratio =
+      max_hp > 0 ? static_cast<float>(std::max(0, hp)) / max_hp : 0.0f;
+
+  DrawText("BOSS", static_cast<int>(bar_x) - 58, static_cast<int>(bar_y) - 2,
+           20, RAYWHITE);
+  DrawRectangleRec({bar_x, bar_y, bar_w, bar_h}, Color{40, 48, 78, 220});
+  DrawRectangleRec({bar_x, bar_y, bar_w * ratio, bar_h}, RED);
+  DrawRectangleLinesEx({bar_x, bar_y, bar_w, bar_h}, 2.0f, RAYWHITE);
+
+  const char *hp_text = TextFormat("%d / %d", std::max(0, hp), max_hp);
+  DrawText(hp_text, static_cast<int>(bar_x + bar_w) + 10,
+           static_cast<int>(bar_y) - 1, 18, RAYWHITE);
+}
+
+void BossEnemy::update_frame() {
+  frame_timer += GetFrameTime();
+  if (frame_timer >= ENEMY_FRAME_TIME) {
+    frame = (frame + 1) % BOSS_FRAME_COUNT;
+    curr_frame_rec.x =
+        static_cast<float>(frame % BOSS_SHEET_COLS) * BOSS_FRAME_WIDTH;
+    curr_frame_rec.y =
+        static_cast<float>(frame / BOSS_SHEET_COLS) * BOSS_FRAME_HEIGHT;
+    frame_timer = 0.0F;
+  }
+}
+
+void BossEnemy::cool_down() {
+  behavior_timer += GetFrameTime();
+  if (behavior_timer < BOSS_COOLDOWN_TIME) {
+    return;
+  }
+  behavior_timer = 0.0F;
+  if (std::rand() % 100 < 70) {
+    behavior_update_func = [this]() { cast_spell1(); };
+  } else {
+    behavior_update_func = [this]() { cast_spell2(); };
+  }
+}
+
+void BossEnemy::cast_spell1() {
+  constexpr float skill_duration = 3.2F;
+  constexpr float ring_interval = 0.65F;
+  const float dt = GetFrameTime();
+  const Vector2 center = get_center_position();
+
+  // 1. 第一帧生成一条固定围绕 Boss 旋转的线性弹幕（像表针一样整条绕中心旋转）
+  if (spell1_step == 0) {
+    constexpr int line_count = 12;
+    constexpr float start_radius = 45.0F;
+    constexpr float radius_step = 26.0F;
+    constexpr float angular_speed = 5.0F; // 旋转角速度（弧度/秒）
+    const float base_angle = spell1_radian_degree;
+    const Vector2 radial_dir{std::cos(base_angle), std::sin(base_angle)};
+    const Vector2 tangent_dir{-radial_dir.y, radial_dir.x};
+    const Rectangle line_frame_rec{380.0F, 211.0F, 24.0F, 24.0F};
+
+    auto orbit_update_func = [angular_speed](Vector2 velocity) {
+      return Vector2Rotate(velocity, angular_speed * GetFrameTime());
+    };
+
+    for (int i = 0; i < line_count; ++i) {
+      const float radius = start_radius + static_cast<float>(i) * radius_step;
+      const Vector2 spawn_pos =
+          Vector2Add(center, Vector2Scale(radial_dir, radius));
+      const Vector2 velocity =
+          Vector2Scale(tangent_dir, angular_speed * radius);
+      spell_manager.add_spell(line_frame_rec, spawn_pos, velocity,
+                              orbit_update_func, 0.0F, false, skill_duration);
+    }
+    spell1_step = 1;
+    behavior_timer = ring_interval; // 立即触发第一波环形弹幕
+  }
+
+  // 2. 旋转期间周期性发射环形弹幕作为配合
+  behavior_timer += dt;
+  if (behavior_timer >= ring_interval) {
+    behavior_timer = 0.0F;
+    const float ring_offset = static_cast<float>(spell1_step) * 0.12F;
+    fire_ring_bullets(16, 170.0F, ring_offset);
+    ++spell1_step;
+  }
+
+  // 3. 持续时间结束后恢复冷却
+  spell1_radian_degree += dt;
+  if (spell1_radian_degree >= skill_duration) {
+    spell1_step = 0;
+    spell1_radian_degree = 0.0F;
+    behavior_timer = 0.0F;
+    behavior_update_func = [this]() { cool_down(); };
+  }
+}
+
+void BossEnemy::cast_spell2() {
+  fire_aimed_bullet(220.0F);
+
+  behavior_timer = 0.0F;
+  spell2_count = 0;
+  behavior_update_func = [this]() { cool_down(); };
+}

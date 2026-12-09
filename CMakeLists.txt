@@ -15,6 +15,7 @@ add_executable(magic_bullet
     src/Player.cpp
     src/spell_manager.cpp
     src/enemy.cpp
+    src/boss_enemy.cpp
     src/enemy_manager.cpp
     src/menu.cpp
 )
