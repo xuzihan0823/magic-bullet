@@ -37,24 +37,33 @@ void Menu::draw_button(Rectangle rect, const char *text, int font_size,
   DrawText(text, text_x, text_y, font_size, RAYWHITE);
 }
 MenuAction Menu::update() {
-  // 没点左键直接返回
-  if (!IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
+  // macOS 触控板轻点/按压时，IsMouseButtonReleased 容易因按下抬起过快或手指微移而漏判；
+  // 改用 IsMouseButtonPressed 即时响应，并补充回车/空格与 ESC 快捷键兜底
+  const bool clicked = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+  const bool confirm_key =
+      IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE);
+
+  if (!clicked && !confirm_key && !IsKeyPressed(KEY_ESCAPE)) {
     return MenuAction::NONE;
   }
 
   Vector2 mouse = GetMousePosition();
 
   if (current_page == Page::MAIN) {
-    if (CheckCollisionPointRec(mouse, make_center_btn(300))) {
+    if ((clicked && CheckCollisionPointRec(mouse, make_center_btn(300))) ||
+        confirm_key) {
       current_page = Page::LEVEL_SELECT;
-    } else if (CheckCollisionPointRec(mouse, make_center_btn(380))) {
+    } else if (clicked && CheckCollisionPointRec(mouse, make_center_btn(380))) {
       return MenuAction::EXIT_GAME;
     }
   } else if (current_page == Page::LEVEL_SELECT) {
-    if (CheckCollisionPointRec(mouse, make_center_btn(260))) {
+    if ((clicked && CheckCollisionPointRec(mouse, make_center_btn(260))) ||
+        confirm_key) {
       selected_level = 1;
       return MenuAction::START_GAME;
-    } else if (CheckCollisionPointRec(mouse, make_center_btn(340))) {
+    } else if ((clicked &&
+                CheckCollisionPointRec(mouse, make_center_btn(340))) ||
+               IsKeyPressed(KEY_ESCAPE)) {
       current_page = Page::MAIN;
     }
   }

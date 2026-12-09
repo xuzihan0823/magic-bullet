@@ -48,20 +48,20 @@ void Enemy::clamp_to_screen(float margin_x, float max_y_ratio) {
   position.y = std::clamp(position.y, 0.0f, std::max(0.0f, max_y));
 }
 bool Enemy::is_out_of_screen(float margin) const {
-  return position.x < -ENEMY_FRAME_WIDTH - margin ||
+  return position.x < -curr_frame_rec.width - margin ||
          position.x > static_cast<float>(GetScreenWidth()) + margin ||
-         position.y < -ENEMY_FRAME_HEIGHT - margin ||
+         position.y < -curr_frame_rec.height - margin ||
          position.y > static_cast<float>(GetScreenHeight()) + margin;
 }
 Vector2 Enemy::enemy_position(Vector2 player_pos, float min_distance,
-                              float margin_x, float max_y_ratio) {
+                              float margin_x, float max_y_ratio, float enemy_w,
+                              float enemy_h) {
   const int min_x = static_cast<int>(margin_x);
-  const int max_x = std::max(
-      min_x, static_cast<int>(GetScreenWidth() - ENEMY_FRAME_WIDTH - margin_x));
-  const int min_y = static_cast<int>(ENEMY_FRAME_HEIGHT * 0.5f);
-  const int max_y =
-      std::max(min_y, static_cast<int>(GetScreenHeight() * max_y_ratio -
-                                       ENEMY_FRAME_HEIGHT));
+  const int max_x =
+      std::max(min_x, static_cast<int>(GetScreenWidth() - enemy_w - margin_x));
+  const int min_y = static_cast<int>(enemy_h * 0.5f);
+  const int max_y = std::max(
+      min_y, static_cast<int>(GetScreenHeight() * max_y_ratio - enemy_h));
 
   Vector2 best_pos{static_cast<float>(min_x), static_cast<float>(min_y)};
   float best_dist = -1.0f;
@@ -70,8 +70,8 @@ Vector2 Enemy::enemy_position(Vector2 player_pos, float min_distance,
   for (int i = 0; i < 20; ++i) {
     Vector2 candidate{static_cast<float>(GetRandomValue(min_x, max_x)),
                       static_cast<float>(GetRandomValue(min_y, max_y))};
-    Vector2 candidate_center{candidate.x + ENEMY_FRAME_WIDTH * 0.5f,
-                             candidate.y + ENEMY_FRAME_HEIGHT * 0.5f};
+    Vector2 candidate_center{candidate.x + enemy_w * 0.5f,
+                             candidate.y + enemy_h * 0.5f};
     const float dist = Vector2Distance(candidate_center, player_pos);
     if (dist >= min_distance) {
       return candidate;
@@ -93,15 +93,7 @@ void Enemy::update(Vector2 player_pos) {
     behavior_update_func();
   }
 }
-void Enemy::update_frame() {
-  frame_timer += GetFrameTime();
-  if (frame_timer >= ENEMY_FRAME_TIME) {
-    frame = (frame + 1) % 4; // 循环播放四帧动画
-    curr_frame_rec.x = ENEMY_FRAME_START_X + frame * ENEMY_FRAME_STRIDE;
-    frame_timer = 0.0F;
-  }
-}
-
+// 瞄准玩家的弹幕
 void Enemy::fire_aimed_bullet(float speed, Rectangle frame_rec) {
   const Vector2 center = get_center_position();
   const Vector2 delta = Vector2Subtract(target_player_pos, center);
@@ -114,7 +106,7 @@ void Enemy::fire_aimed_bullet(float speed, Rectangle frame_rec) {
   auto update_func = [](Vector2 v) { return v; };
   spell_manager.add_spell(frame_rec, spawn_pos, bullet_vel, update_func);
 }
-
+// 环形弹幕
 void Enemy::fire_ring_bullets(int count, float speed, float angle_offset,
                               Rectangle frame_rec) {
   if (count <= 0) {

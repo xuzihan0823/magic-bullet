@@ -17,11 +17,14 @@ public:
 
 protected:
   void update_frame() override;
+  void update_move(Vector2 player_pos, float dt) override;
 
 private:
   float spell1_radian_degree{0.0F};
   int spell1_step{0};
   int spell2_count{0};
+  enum class State { APPROACH, ESCAPE };
+  State state{State::APPROACH};
 
   void cool_down();
   void cast_spell1();

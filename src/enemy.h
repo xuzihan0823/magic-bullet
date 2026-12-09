@@ -4,11 +4,6 @@
 #include "spell_manager.h"
 #include <functional>
 
-const float ENEMY_FRAME_WIDTH{70.0F};  // ENEMY图片宽度
-const float ENEMY_FRAME_HEIGHT{70.0F}; // ENEMY图片高度
-const float ENEMY_FRAME_START_X{10.0F};
-const float ENEMY_FRAME_START_Y{35.0F};
-const float ENEMY_FRAME_STRIDE{80.0F};
 constexpr float ENEMY_FRAME_TIME{0.3F};
 
 const float ENEMY1_FRAME_WIDTH{80.0F};
@@ -25,13 +20,9 @@ static constexpr float ENEMY_HIT_RADIUS = 15.0f;
 class Enemy {
 public:
   int frame{0}; // 当前帧数
-  Rectangle curr_frame_rec{ENEMY_FRAME_START_X, ENEMY_FRAME_START_Y,
-                           ENEMY_FRAME_WIDTH,
-                           ENEMY_FRAME_HEIGHT}; // 敌人显示样式
+  Rectangle curr_frame_rec{}; // 敌人显示样式
 
-  Vector2 position{
-      static_cast<float>(GetScreenWidth() / 2) - ENEMY_FRAME_WIDTH / 2.0F,
-      ENEMY_FRAME_HEIGHT};             // 当前实时位置
+  Vector2 position{0.0f, 0.0f};        // 当前实时位置
   Vector2 random_spawn_position{};     // 普通敌人出生位置
   Vector2 spawn_position{position};    // 初始生成位置
   Vector2 target_player_pos{0.0f, 0.0f}; // 最近一次更新的玩家位置
@@ -63,7 +54,8 @@ public:
   // 普通敌人随机生成位置计算函数（远离玩家）
   static Vector2 enemy_position(Vector2 player_pos, float min_distance = 250.0f,
                                 float margin_x = 40.0f,
-                                float max_y_ratio = 0.45f);
+                                float max_y_ratio = 0.45f,
+                                float enemy_w = 90.0f, float enemy_h = 124.0f);
 
   virtual void draw(const Texture2D &texture) const;
   virtual void draw_hp() const;
@@ -72,7 +64,7 @@ public:
 protected:
   // 子类重写此方法以实现各自独立的移动逻辑（默认静止）
   virtual void update_move(Vector2 player_pos, float dt) {}
-  virtual void update_frame();
+  virtual void update_frame() {}
 
   // 子类可复用的基础弹幕发射原语
   void fire_aimed_bullet(float speed,

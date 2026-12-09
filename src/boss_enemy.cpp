@@ -13,7 +13,7 @@ BossEnemy::BossEnemy(SpellManager &sm)
             Vector2{static_cast<float>(GetScreenWidth()) / 2.0F -
                         BOSS_FRAME_WIDTH / 2.0F,
                     50.0F},
-            /*max_hp=*/100, /*move_speed=*/0.0F,
+            /*max_hp=*/100, /*move_speed=*/85.0F,
             /*hit_radius=*/BOSS_HIT_RADIUS, /*is_boss=*/true) {
   curr_frame_rec = {0.0F, 0.0F, BOSS_FRAME_WIDTH, BOSS_FRAME_HEIGHT};
   behavior_update_func = [this]() { cast_spell1(); };
@@ -124,4 +124,28 @@ void BossEnemy::cast_spell2() {
   behavior_timer = 0.0F;
   spell2_count = 0;
   behavior_update_func = [this]() { cool_down(); };
+}
+void BossEnemy::update_move(Vector2 player_pos, float dt) {
+  state = (hp > 50) ? State::APPROACH : State::ESCAPE;
+  const Vector2 center = get_center_position();
+
+  if (state == State::APPROACH) {
+    const Vector2 delta = Vector2Subtract(player_pos, center);
+    const float dist = Vector2Length(delta);
+    const Vector2 dir =
+        dist > 0.001F ? Vector2Scale(delta, 1.0F / dist) : Vector2{0.0F, 1.0F};
+
+    velocity = Vector2Scale(dir, move_speed);
+    position = Vector2Add(position, Vector2Scale(velocity, dt));
+    clamp_to_screen(20.0F, 0.75F);
+  } else {
+    const Vector2 away = Vector2Subtract(center, player_pos);
+    const float dist = Vector2Length(away);
+    const Vector2 dir =
+        dist > 0.001F ? Vector2Scale(away, 1.0F / dist) : Vector2{0.0F, -1.0F};
+
+    velocity = Vector2Scale(dir, move_speed * 1.25F);
+    position = Vector2Add(position, Vector2Scale(velocity, dt));
+    clamp_to_screen(20.0F, 0.65F);
+  }
 }
