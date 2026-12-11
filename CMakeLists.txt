@@ -17,6 +17,7 @@ add_executable(magic_bullet
     src/enemy.cpp
     src/boss_enemy.cpp
     src/enemy_manager.cpp
+    src/wave_manager.cpp
     src/menu.cpp
 )
 

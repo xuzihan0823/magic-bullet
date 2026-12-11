@@ -20,12 +20,12 @@ static constexpr float ENEMY_HIT_RADIUS = 15.0f;
 
 class Enemy {
 public:
-  int frame{0}; // 当前帧数
+  int frame{0};               // 当前帧数
   Rectangle curr_frame_rec{}; // 敌人显示样式
 
-  Vector2 position{0.0f, 0.0f};        // 当前实时位置
-  Vector2 random_spawn_position{};     // 普通敌人出生位置
-  Vector2 spawn_position{position};    // 初始生成位置
+  Vector2 position{0.0f, 0.0f};          // 当前实时位置
+  Vector2 random_spawn_position{};       // 普通敌人出生位置
+  Vector2 spawn_position{position};      // 初始生成位置
   Vector2 target_player_pos{0.0f, 0.0f}; // 最近一次更新的玩家位置
   Vector2 velocity{0.0f, 0.0f};
   float move_speed{100.0f};
@@ -59,11 +59,6 @@ public:
   int get_contact_damage() const { return contact_damage; }
   void clamp_to_screen(float margin_x = 0.0f, float max_y_ratio = 0.5f);
   virtual bool is_out_of_screen(float margin = 60.0f) const;
-  // 普通敌人随机生成位置计算函数（远离玩家）
-  static Vector2 enemy_position(Vector2 player_pos, float min_distance = 250.0f,
-                                float margin_x = 40.0f,
-                                float max_y_ratio = 0.45f,
-                                float enemy_w = 90.0f, float enemy_h = 124.0f);
 
   virtual void draw(const Texture2D &texture) const;
   virtual void draw_hp() const;

@@ -44,8 +44,8 @@ auto Enemy::get_center_position() const -> Vector2 {
 void Enemy::clamp_to_screen(float margin_x, float max_y_ratio) {
   const float max_x =
       static_cast<float>(GetScreenWidth()) - get_draw_width() - margin_x;
-  const float max_y = static_cast<float>(GetScreenHeight()) * max_y_ratio -
-                      get_draw_height();
+  const float max_y =
+      static_cast<float>(GetScreenHeight()) * max_y_ratio - get_draw_height();
   position.x = std::clamp(position.x, margin_x, std::max(margin_x, max_x));
   position.y = std::clamp(position.y, 0.0f, std::max(0.0f, max_y));
 }
@@ -54,37 +54,6 @@ bool Enemy::is_out_of_screen(float margin) const {
          position.x > static_cast<float>(GetScreenWidth()) + margin ||
          position.y < -get_draw_height() - margin ||
          position.y > static_cast<float>(GetScreenHeight()) + margin;
-}
-Vector2 Enemy::enemy_position(Vector2 player_pos, float min_distance,
-                              float margin_x, float max_y_ratio, float enemy_w,
-                              float enemy_h) {
-  const int min_x = static_cast<int>(margin_x);
-  const int max_x =
-      std::max(min_x, static_cast<int>(GetScreenWidth() - enemy_w - margin_x));
-  const int min_y = static_cast<int>(enemy_h * 0.5f);
-  const int max_y = std::max(
-      min_y, static_cast<int>(GetScreenHeight() * max_y_ratio - enemy_h));
-
-  Vector2 best_pos{static_cast<float>(min_x), static_cast<float>(min_y)};
-  float best_dist = -1.0f;
-
-  // 最多尝试 20 次，优先返回满足 min_distance 的随机点；否则取最远候选点
-  for (int i = 0; i < 20; ++i) {
-    Vector2 candidate{static_cast<float>(GetRandomValue(min_x, max_x)),
-                      static_cast<float>(GetRandomValue(min_y, max_y))};
-    Vector2 candidate_center{candidate.x + enemy_w * 0.5f,
-                             candidate.y + enemy_h * 0.5f};
-    const float dist = Vector2Distance(candidate_center, player_pos);
-    if (dist >= min_distance) {
-      return candidate;
-    }
-    if (dist > best_dist) {
-      best_dist = dist;
-      best_pos = candidate;
-    }
-  }
-
-  return best_pos;
 }
 void Enemy::update(Vector2 player_pos) {
   const float dt = GetFrameTime();

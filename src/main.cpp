@@ -4,6 +4,7 @@
 #include "menu.h"
 #include "raylib.h"
 #include "spell_manager.h"
+#include "wave_manager.h"
 #include <memory>
 
 enum class AppState { MENU, PLAYING, GAME_OVER };
@@ -85,6 +86,7 @@ int main() {
     std::unique_ptr<SpellManager> spellManager;
     std::unique_ptr<Player> player;
     std::unique_ptr<EnemyManager> enemyManager;
+    std::unique_ptr<WaveManager> waveManager;
 
     while (!WindowShouldClose() && !shouldExit) {
       // 1. 更新逻辑
@@ -92,21 +94,17 @@ int main() {
         MenuAction action = menu.update();
         if (action == MenuAction::START_GAME) {
           // 先释放上一局（如果有），再按新顺序重建
+          waveManager.reset();
           enemyManager.reset();
           player.reset();
           contact_cooldown = 0.0f;
           spellManager = std::make_unique<SpellManager>();
           player = std::make_unique<Player>(*spellManager);
           enemyManager = std::make_unique<EnemyManager>(*spellManager);
+          waveManager = std::make_unique<WaveManager>(*enemyManager);
 
           const Vector2 player_pos = player->get_center_position();
-          enemyManager->spawn<BossEnemy>();
-          for (int i = 0; i < 2; ++i) {
-            enemyManager->spawn<Normal_enemy_1>(
-                Enemy::enemy_position(player_pos));
-            enemyManager->spawn<Normal_enemy_2>(
-                Enemy::enemy_position(player_pos));
-          }
+          waveManager->start_wave(1, player_pos);
 
           state = AppState::PLAYING;
         } else if (action == MenuAction::EXIT_GAME) {
@@ -118,18 +116,26 @@ int main() {
           state = AppState::MENU;
         } else {
           const Vector2 player_pos = player->get_center_position();
+          waveManager->update(player_pos, GetFrameTime());
           player->update(enemyManager->get_nearest_enemy_pos(player_pos));
           enemyManager->update(player_pos);
           spellManager->update();
           handle_collisions(*spellManager, *player, *enemyManager,
                             contact_cooldown);
 
-          if (enemyManager->empty()) {
-            player_won = true;
-            state = AppState::GAME_OVER;
-          } else if (!player->is_alive()) {
+          if (!player->is_alive()) {
             player_won = false;
             state = AppState::GAME_OVER;
+          } else if (waveManager->is_wave_finished()) {
+            if (waveManager->has_next_wave()) {
+              enemyManager->clear();
+              spellManager->spells.clear();
+              waveManager->start_wave(waveManager->get_current_wave() + 1,
+                                      player_pos);
+            } else {
+              player_won = true;
+              state = AppState::GAME_OVER;
+            }
           }
         }
       } else if (state == AppState::GAME_OVER) {
@@ -150,6 +156,7 @@ int main() {
         enemyManager->draw();
         spellManager->draw();
         player->draw();
+        waveManager->draw();
         DrawFPS(10, 10);
       } else if (state == AppState::GAME_OVER) {
         const char *title = player_won ? "YOU WIN!" : "GAME OVER";

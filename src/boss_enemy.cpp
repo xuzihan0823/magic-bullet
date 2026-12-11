@@ -83,8 +83,8 @@ void BossEnemy::cool_down() {
 }
 
 void BossEnemy::cast_spell1() {
-  constexpr float skill_duration = 3.2F;
-  constexpr float ring_interval = 0.65F;
+  constexpr float skill_duration = 3.2F; // 旋转弹幕的持续时间
+  constexpr float ring_interval = 0.65F; // 环形弹幕发射间隔
   const float dt = GetFrameTime();
   const Vector2 center = get_center_position();
   *orbit_center = center;
