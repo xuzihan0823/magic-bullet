@@ -4,10 +4,11 @@
 #include "menu.h"
 #include "raylib.h"
 #include "spell_manager.h"
+#include "upgrade_menu.h"
 #include "wave_manager.h"
 #include <memory>
 
-enum class AppState { MENU, PLAYING, GAME_OVER };
+enum class AppState { MENU, PLAYING, UPGRADE, GAME_OVER };
 
 static void handle_collisions(SpellManager &sm, Player &player,
                               EnemyManager &em, float &contact_cooldown) {
@@ -28,7 +29,7 @@ static void handle_collisions(SpellManager &sm, Player &player,
         if (CheckCollisionCircles(spell.position, spell_radius,
                                   enemy->get_center_position(),
                                   enemy->get_hit_radius())) {
-          enemy->take_damage(1);
+          enemy->take_damage(player.stats.damage);
           spell.alive = false;
           break;
         }
@@ -80,6 +81,7 @@ int main() {
     bool player_won = false;
     float contact_cooldown = 0.0f;
     Menu menu;
+    UpgradeMenu upgradeMenu;
 
     // 声明顺序：先 spellManager，后 player 和
     // enemyManager（离开作用域时会自动逆序析构）
@@ -130,49 +132,57 @@ int main() {
             if (waveManager->has_next_wave()) {
               enemyManager->clear();
               spellManager->spells.clear();
-              waveManager->start_wave(waveManager->get_current_wave() + 1,
-                                      player_pos);
+              upgradeMenu.open();
+              state = AppState::UPGRADE;
             } else {
               player_won = true;
               state = AppState::GAME_OVER;
             }
           }
         }
-      } else if (state == AppState::GAME_OVER) {
-        if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) ||
-            IsKeyPressed(KEY_ESCAPE)) {
-          menu.current_page = Menu::Page::MAIN;
-          state = AppState::MENU;
+      } else if (state == AppState::UPGRADE) {
+          if (upgradeMenu.update(*player)) {
+            waveManager->start_wave(waveManager->get_current_wave() + 1,
+                                    player->get_center_position());
+            state = AppState::PLAYING;
+          }
+        } else if (state == AppState::GAME_OVER) {
+          if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) ||
+              IsKeyPressed(KEY_ESCAPE)) {
+            menu.current_page = Menu::Page::MAIN;
+            state = AppState::MENU;
+          }
         }
+
+        // 2. 绘制画面
+        BeginDrawing();
+        ClearBackground({15, 18, 32, 255});
+
+        if (state == AppState::MENU) {
+          menu.draw();
+        } else if (state == AppState::PLAYING) {
+          enemyManager->draw();
+          spellManager->draw();
+          player->draw();
+          waveManager->draw();
+          DrawFPS(10, 10);
+        } else if (state == AppState::UPGRADE) {
+          upgradeMenu.draw(*player, waveManager->get_current_wave());
+        } else if (state == AppState::GAME_OVER) {
+          const char *title = player_won ? "YOU WIN!" : "GAME OVER";
+          Color title_color = player_won ? GOLD : RED;
+          int title_w = MeasureText(title, 56);
+          DrawText(title, (screenWidth - title_w) / 2, 280, 56, title_color);
+
+          const char *hint = "Press ENTER or ESC to return to menu";
+          int hint_w = MeasureText(hint, 22);
+          DrawText(hint, (screenWidth - hint_w) / 2, 370, 22, RAYWHITE);
+        }
+
+        EndDrawing();
       }
-
-      // 2. 绘制画面
-      BeginDrawing();
-      ClearBackground({15, 18, 32, 255});
-
-      if (state == AppState::MENU) {
-        menu.draw();
-      } else if (state == AppState::PLAYING) {
-        enemyManager->draw();
-        spellManager->draw();
-        player->draw();
-        waveManager->draw();
-        DrawFPS(10, 10);
-      } else if (state == AppState::GAME_OVER) {
-        const char *title = player_won ? "YOU WIN!" : "GAME OVER";
-        Color title_color = player_won ? GOLD : RED;
-        int title_w = MeasureText(title, 56);
-        DrawText(title, (screenWidth - title_w) / 2, 280, 56, title_color);
-
-        const char *hint = "Press ENTER or ESC to return to menu";
-        int hint_w = MeasureText(hint, 22);
-        DrawText(hint, (screenWidth - hint_w) / 2, 370, 22, RAYWHITE);
-      }
-
-      EndDrawing();
     }
-  }
 
-  CloseWindow();
-  return 0;
-}
+    CloseWindow();
+    return 0;
+  }

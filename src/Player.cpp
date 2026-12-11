@@ -14,7 +14,7 @@ Player::~Player() {
   UnloadTexture(texture); // 析构函数，当player对象销毁将显存的贴图毁掉
 }
 void Player::draw() const {
-  DrawCircleLinesV(get_center_position(), PLAYER_SHOOT_SPECTRUM,
+  DrawCircleLinesV(get_center_position(), stats.shoot_range,
                    Fade(SKYBLUE, 0.25f));
   DrawTextureRec(texture, curr_frame_rec, position, WHITE);
   draw_hp();
@@ -55,26 +55,34 @@ void Player::take_damage(int dmg) {
   }
   hp = std::max(0, hp - dmg);
 }
+void Player::heal(int amount) {
+  if (amount <= 0) {
+    return;
+  }
+  hp = std::min(max_hp, hp + amount);
+}
 void Player::update(Vector2 target_pos) {
-  timer += GetFrameTime();
-  shoot_timer += GetFrameTime();
+  const float dt = GetFrameTime();
+  timer += dt;
+  shoot_timer += dt;
   update_frame();
   if (IsKeyDown(KEY_LEFT)) {
-    position.x -= 200.0f * GetFrameTime();
+    position.x -= stats.move_speed * dt;
   }
   if (IsKeyDown(KEY_RIGHT)) {
-    position.x += 200.0f * GetFrameTime();
+    position.x += stats.move_speed * dt;
   }
   if (IsKeyDown(KEY_UP)) {
-    position.y -= 200.0f * GetFrameTime();
+    position.y -= stats.move_speed * dt;
   }
   if (IsKeyDown(KEY_DOWN)) {
-    position.y += 200.0f * GetFrameTime();
+    position.y += stats.move_speed * dt;
   }
   clamp_to_screen();
   const float dist_to_target =
       Vector2Distance(get_center_position(), target_pos);
-  if (shoot_timer >= 0.15f && dist_to_target <= PLAYER_SHOOT_SPECTRUM) {
+  if (shoot_timer >= stats.shoot_interval &&
+      dist_to_target <= stats.shoot_range) {
     const Rectangle bullet_rec{344.0F, 253.0F, 32.0F, 20.0F};
     const Vector2 spawn_pos{position.x + PLAYER_FRAME_WIDTH / 2.0F, position.y};
 

@@ -5,6 +5,13 @@
 static constexpr float PLAYER_FRAME_START_X = 16.0F;
 static constexpr float PLAYER_HIT_RADIUS = 3.0f;
 static constexpr float PLAYER_SHOOT_SPECTRUM = 420.0f; // 自动射击范围半径（像素）
+
+struct PlayerStats {
+  float move_speed{200.0f};
+  float shoot_interval{0.15f};
+  float shoot_range{PLAYER_SHOOT_SPECTRUM};
+  int damage{1};
+};
 class Player {
 public:
   Texture2D texture; // 玩家贴图
@@ -13,6 +20,7 @@ public:
   void draw() const;
   void update(Vector2 target_pos);
   SpellManager &spell_manager;
+  PlayerStats stats{};
   float shoot_timer = 0.0f;
   int hp{100};
   int max_hp{100};
@@ -20,6 +28,7 @@ public:
     return {position.x + 16.0f, position.y + 24.0f};
   }
   void take_damage(int dmg);
+  void heal(int amount);
   bool is_alive() const { return hp > 0; }
   void draw_hp() const;
 
