@@ -71,6 +71,7 @@ void Player::update(Vector2 target_pos) {
   if (IsKeyDown(KEY_DOWN)) {
     position.y += 200.0f * GetFrameTime();
   }
+  clamp_to_screen();
   const float dist_to_target =
       Vector2Distance(get_center_position(), target_pos);
   if (shoot_timer >= 0.15f && dist_to_target <= PLAYER_SHOOT_SPECTRUM) {
@@ -94,6 +95,15 @@ void Player::update(Vector2 target_pos) {
                             rotation, true);
     shoot_timer = 0.0f;
   }
+}
+
+void Player::clamp_to_screen() {
+  const float max_x =
+      static_cast<float>(GetScreenWidth()) - PLAYER_FRAME_WIDTH;
+  const float max_y =
+      static_cast<float>(GetScreenHeight()) - PLAYER_FRAME_HEIGHT;
+  position.x = std::clamp(position.x, 0.0f, std::max(0.0f, max_x));
+  position.y = std::clamp(position.y, 0.0f, std::max(0.0f, max_y));
 }
 
 void Player::update_frame() {

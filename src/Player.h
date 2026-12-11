@@ -25,6 +25,7 @@ public:
 
 private:
   void update_frame();
+  void clamp_to_screen();
   static constexpr float PLAYER_FRAME_WIDTH = 32.0f;
   static constexpr float PLAYER_FRAME_HEIGHT = 48.0f;
 

@@ -41,18 +41,20 @@ static void handle_collisions(SpellManager &sm, Player &player,
     }
   }
 
-  // 敌人本体碰撞检测（带短暂无敌冷却，避免冲撞时连续帧秒杀玩家）
+  // 敌人本体碰撞检测（仅对有碰撞体积的敌人如 enemy2 / boss 生效，带无敌冷却）
   if (contact_cooldown > 0.0f) {
     contact_cooldown -= GetFrameTime();
   } else {
     for (const auto &enemy : em.enemies) {
-      if (!enemy || !enemy->is_alive()) {
+      if (!enemy || !enemy->is_alive() ||
+          enemy->get_body_collision_radius() <= 0.0f ||
+          enemy->get_contact_damage() <= 0) {
         continue;
       }
       if (CheckCollisionCircles(player_center, PLAYER_HIT_RADIUS,
                                 enemy->get_center_position(),
-                                enemy->get_hit_radius())) {
-        player.take_damage(1);
+                                enemy->get_body_collision_radius())) {
+        player.take_damage(enemy->get_contact_damage());
         contact_cooldown = 1.0f;
         break;
       }

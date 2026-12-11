@@ -172,6 +172,8 @@ void Normal_enemy_1::update_attack() {
 Normal_enemy_2::Normal_enemy_2(SpellManager &sm, Vector2 spawn_pos)
     : Enemy(sm, spawn_pos, /*max_hp=*/45, /*move_speed=*/90.0f,
             /*hit_radius=*/15.0f, /*is_boss=*/false) {
+  body_collision_radius = 22.0f;
+  contact_damage = 5;
   curr_frame_rec = {0.0F, 0.0F, ENEMY2_FRAME_WIDTH, ENEMY2_FRAME_HEIGHT};
   behavior_update_func = [this]() { update_attack(); };
 }

@@ -37,6 +37,8 @@ public:
   std::function<void()> behavior_update_func;
 
   float hit_radius{ENEMY_HIT_RADIUS};
+  float body_collision_radius{0.0f}; // 本体碰撞体积半径（<=0 表示无碰撞伤害）
+  int contact_damage{0};             // 与玩家发生本体碰撞时的伤害
   float draw_scale{ENEMY_DRAW_SCALE};
   bool is_boss{false};
   int hp{100};
@@ -53,6 +55,8 @@ public:
   float get_draw_width() const { return curr_frame_rec.width * draw_scale; }
   float get_draw_height() const { return curr_frame_rec.height * draw_scale; }
   float get_hit_radius() const { return hit_radius; }
+  float get_body_collision_radius() const { return body_collision_radius; }
+  int get_contact_damage() const { return contact_damage; }
   void clamp_to_screen(float margin_x = 0.0f, float max_y_ratio = 0.5f);
   virtual bool is_out_of_screen(float margin = 60.0f) const;
   // 普通敌人随机生成位置计算函数（远离玩家）
