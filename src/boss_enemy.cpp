@@ -172,52 +172,6 @@ void BossEnemy::update_move(Vector2 player_pos, float dt) {
     position = Vector2Add(position, Vector2Scale(velocity, dt));
     clamp_to_screen(20.0F, 0.75F);
   } else {
-    const Vector2 away = Vector2Subtract(center, player_pos);
-    const float dist = Vector2Length(away);
-    const Vector2 away_dir =
-        dist > 0.001F ? Vector2Scale(away, 1.0F / dist) : Vector2{0.0F, -1.0F};
-
-    // 1. 切向绕行分量：优先朝向场地中央一侧滑步，避免被逼进角落死锁
-    const Vector2 arena_center{static_cast<float>(GetScreenWidth()) * 0.5F,
-                               static_cast<float>(GetScreenHeight()) * 0.32F};
-    const Vector2 to_arena = Vector2Subtract(arena_center, center);
-    const Vector2 perp_ccw{-away_dir.y, away_dir.x};
-    const Vector2 perp_cw{away_dir.y, -away_dir.x};
-    const Vector2 strafe_dir =
-        Vector2DotProduct(perp_ccw, to_arena) >= 0.0F ? perp_ccw : perp_cw;
-
-    // 2. 边界软排斥力：靠近四面边界时平滑转向场内，不再贴墙卡死
-    constexpr float margin_x = 20.0F;
-    constexpr float max_y_ratio = 0.65F;
-    constexpr float wall_buffer = 120.0F;
-    const float max_x =
-        static_cast<float>(GetScreenWidth()) - get_draw_width() - margin_x;
-    const float max_y =
-        static_cast<float>(GetScreenHeight()) * max_y_ratio - get_draw_height();
-
-    Vector2 wall_push{0.0F, 0.0F};
-    if (position.x - margin_x < wall_buffer) {
-      wall_push.x += (wall_buffer - (position.x - margin_x)) / wall_buffer;
-    }
-    if (max_x - position.x < wall_buffer) {
-      wall_push.x -= (wall_buffer - (max_x - position.x)) / wall_buffer;
-    }
-    if (position.y < wall_buffer) {
-      wall_push.y += (wall_buffer - position.y) / wall_buffer;
-    }
-    if (max_y - position.y < wall_buffer) {
-      wall_push.y -= (wall_buffer - (max_y - position.y)) / wall_buffer;
-    }
-
-    Vector2 steer = Vector2Add(Vector2Scale(away_dir, 0.8F),
-                               Vector2Scale(strafe_dir, 0.65F));
-    steer = Vector2Add(steer, Vector2Scale(wall_push, 1.6F));
-    const float steer_len = Vector2Length(steer);
-    const Vector2 dir =
-        steer_len > 0.001F ? Vector2Scale(steer, 1.0F / steer_len) : strafe_dir;
-
-    velocity = Vector2Scale(dir, move_speed * 1.25F);
-    position = Vector2Add(position, Vector2Scale(velocity, dt));
-    clamp_to_screen(margin_x, max_y_ratio);
+    evade_from(player_pos, move_speed * 1.25F, dt, 20.0F, 0.65F);
   }
 }

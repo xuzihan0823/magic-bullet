@@ -4,11 +4,14 @@
 #include "Player.h"
 #include "raylib.h"
 #include <array>
+#include <functional>
+#include <string>
 
 struct UpgradeOption {
-  const char *title;
-  const char *desc;
-  void (*apply)(Player &);
+  std::string title;
+  std::string desc;
+  Color accent_color{SKYBLUE};
+  std::function<void(Player &)> apply;
 };
 
 class UpgradeMenu {

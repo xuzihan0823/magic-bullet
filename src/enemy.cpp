@@ -16,19 +16,6 @@ void Enemy::draw(const Texture2D &texture) const {
   const Rectangle dest{position.x, position.y, get_draw_width(),
                        get_draw_height()};
   DrawTexturePro(texture, curr_frame_rec, dest, {0.0F, 0.0F}, 0.0F, WHITE);
-  draw_hp();
-}
-
-void Enemy::draw_hp() const {
-  const float ratio =
-      max_hp > 0 ? static_cast<float>(std::max(0, hp)) / max_hp : 0.0f;
-
-  const float bar_w = get_draw_width();
-  constexpr float bar_h = 6.0f;
-  const float bar_x = position.x;
-  const float bar_y = position.y - 10.0f;
-  DrawRectangleRec({bar_x, bar_y, bar_w, bar_h}, Color{40, 48, 78, 220});
-  DrawRectangleRec({bar_x, bar_y, bar_w * ratio, bar_h}, RED);
 }
 
 void Enemy::take_damage(int dmg) {
@@ -64,6 +51,56 @@ void Enemy::update(Vector2 player_pos) {
     behavior_update_func();
   }
 }
+void Enemy::evade_from(Vector2 player_pos, float speed, float dt,
+                       float margin_x, float max_y_ratio) {
+  const Vector2 center = get_center_position();
+  const Vector2 away = Vector2Subtract(center, player_pos);
+  const float dist = Vector2Length(away);
+  const Vector2 away_dir =
+      dist > 0.001F ? Vector2Scale(away, 1.0F / dist) : Vector2{0.0F, -1.0F};
+
+  // 1. 切向绕行分量：优先朝向场地中央一侧滑步，避免被逼进角落死锁
+  const Vector2 arena_center{static_cast<float>(GetScreenWidth()) * 0.5F,
+                             static_cast<float>(GetScreenHeight()) * 0.32F};
+  const Vector2 to_arena = Vector2Subtract(arena_center, center);
+  const Vector2 perp_ccw{-away_dir.y, away_dir.x};
+  const Vector2 perp_cw{away_dir.y, -away_dir.x};
+  const Vector2 strafe_dir =
+      Vector2DotProduct(perp_ccw, to_arena) >= 0.0F ? perp_ccw : perp_cw;
+
+  // 2. 边界软排斥力：靠近四面边界时平滑转向场内，不再贴墙卡死
+  constexpr float wall_buffer = 120.0F;
+  const float max_x =
+      static_cast<float>(GetScreenWidth()) - get_draw_width() - margin_x;
+  const float max_y =
+      static_cast<float>(GetScreenHeight()) * max_y_ratio - get_draw_height();
+
+  Vector2 wall_push{0.0F, 0.0F};
+  if (position.x - margin_x < wall_buffer) {
+    wall_push.x += (wall_buffer - (position.x - margin_x)) / wall_buffer;
+  }
+  if (max_x - position.x < wall_buffer) {
+    wall_push.x -= (wall_buffer - (max_x - position.x)) / wall_buffer;
+  }
+  if (position.y < wall_buffer) {
+    wall_push.y += (wall_buffer - position.y) / wall_buffer;
+  }
+  if (max_y - position.y < wall_buffer) {
+    wall_push.y -= (wall_buffer - (max_y - position.y)) / wall_buffer;
+  }
+
+  Vector2 steer =
+      Vector2Add(Vector2Scale(away_dir, 0.8F), Vector2Scale(strafe_dir, 0.65F));
+  steer = Vector2Add(steer, Vector2Scale(wall_push, 1.6F));
+  const float steer_len = Vector2Length(steer);
+  const Vector2 dir =
+      steer_len > 0.001F ? Vector2Scale(steer, 1.0F / steer_len) : strafe_dir;
+
+  velocity = Vector2Scale(dir, speed);
+  position = Vector2Add(position, Vector2Scale(velocity, dt));
+  clamp_to_screen(margin_x, max_y_ratio);
+}
+
 // 瞄准玩家的弹幕
 void Enemy::fire_aimed_bullet(float speed, Rectangle frame_rec) {
   const Vector2 center = get_center_position();
@@ -115,15 +152,10 @@ void Normal_enemy_1::update_frame() {
 }
 
 void Normal_enemy_1::update_move(Vector2 player_pos, float dt) {
-  const Vector2 away = Vector2Subtract(get_center_position(), player_pos);
-  const float dist = Vector2Length(away);
+  const float dist = Vector2Distance(get_center_position(), player_pos);
 
   if (dist < evade_distance) {
-    const Vector2 dir =
-        dist > 0.001F ? Vector2Scale(away, 1.0F / dist) : Vector2{0.0F, -1.0F};
-    velocity = Vector2Scale(dir, move_speed);
-    position = Vector2Add(position, Vector2Scale(velocity, dt));
-    clamp_to_screen(20.0F, 0.65F);
+    evade_from(player_pos, move_speed, dt, 20.0F, 0.65F);
   } else {
     velocity = {0.0F, 0.0F};
   }
@@ -178,7 +210,6 @@ void Normal_enemy_2::update_move(Vector2 player_pos, float dt) {
     if (dist <= dash_trigger_distance) {
       dash_dir = dir;
       move_timer = 0.0F;
-      behavior_timer = ring_interval; // 冲撞开始时立即触发第一圈环形弹幕
       state = State::DASHING;
     }
   } else if (state == State::DASHING) {
@@ -203,14 +234,10 @@ void Normal_enemy_2::update_move(Vector2 player_pos, float dt) {
 }
 
 void Normal_enemy_2::update_attack() {
-  if (state != State::DASHING) {
-    return;
-  }
-
   behavior_timer += GetFrameTime();
-  if (behavior_timer < ring_interval) {
+  if (behavior_timer < shoot_interval) {
     return;
   }
   behavior_timer = 0.0F;
-  fire_ring_bullets(12, 160.0F);
+  fire_aimed_bullet(220.0F);
 }

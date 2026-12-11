@@ -61,7 +61,7 @@ public:
   virtual bool is_out_of_screen(float margin = 60.0f) const;
 
   virtual void draw(const Texture2D &texture) const;
-  virtual void draw_hp() const;
+  virtual void draw_hp() const {}
   virtual void update(Vector2 player_pos = {0.0f, 0.0f});
 
 protected:
@@ -70,6 +70,8 @@ protected:
   virtual void update_frame() {}
 
   // 子类可复用的基础弹幕发射原语
+  void evade_from(Vector2 player_pos, float speed, float dt,
+                  float margin_x = 20.0f, float max_y_ratio = 0.65f);
   void fire_aimed_bullet(float speed,
                          Rectangle frame_rec = {412.0F, 211.0F, 24.0F, 24.0F});
   void fire_ring_bullets(int count, float speed, float angle_offset = 0.0F,
@@ -105,6 +107,6 @@ private:
   float dash_speed{280.0f};
   float dash_duration{0.85f};
   float dash_cooldown{0.8f};
-  float ring_interval{0.35f};
+  float shoot_interval{1.2f}; // enemy2的发射间隔
   void update_attack();
 };
