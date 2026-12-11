@@ -4,7 +4,7 @@
 
 static constexpr float PLAYER_FRAME_START_X = 16.0F;
 static constexpr float PLAYER_HIT_RADIUS = 3.0f;
-static constexpr float PLAYER_SHOOT_SPECTRUM = 0.3f;
+static constexpr float PLAYER_SHOOT_SPECTRUM = 420.0f; // 自动射击范围半径（像素）
 class Player {
 public:
   Texture2D texture; // 玩家贴图
@@ -14,8 +14,8 @@ public:
   void update(Vector2 target_pos);
   SpellManager &spell_manager;
   float shoot_timer = 0.0f;
-  int hp{5};
-  int max_hp{5};
+  int hp{100};
+  int max_hp{100};
   Vector2 get_center_position() const {
     return {position.x + 16.0f, position.y + 24.0f};
   }

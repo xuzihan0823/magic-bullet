@@ -5,6 +5,7 @@
 #include <functional>
 
 constexpr float ENEMY_FRAME_TIME{0.3F};
+constexpr float ENEMY_DRAW_SCALE{0.55F};
 
 const float ENEMY1_FRAME_WIDTH{80.0F};
 const float ENEMY1_FRAME_HEIGHT{124.0F};
@@ -36,6 +37,7 @@ public:
   std::function<void()> behavior_update_func;
 
   float hit_radius{ENEMY_HIT_RADIUS};
+  float draw_scale{ENEMY_DRAW_SCALE};
   bool is_boss{false};
   int hp{100};
   int max_hp{100};
@@ -48,6 +50,8 @@ public:
   void take_damage(int dmg);
   bool is_alive() const { return hp > 0; }
   auto get_center_position() const -> Vector2;
+  float get_draw_width() const { return curr_frame_rec.width * draw_scale; }
+  float get_draw_height() const { return curr_frame_rec.height * draw_scale; }
   float get_hit_radius() const { return hit_radius; }
   void clamp_to_screen(float margin_x = 0.0f, float max_y_ratio = 0.5f);
   virtual bool is_out_of_screen(float margin = 60.0f) const;

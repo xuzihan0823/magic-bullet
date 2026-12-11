@@ -13,7 +13,9 @@ Enemy::Enemy(SpellManager &sm, Vector2 spawn_pos, int max_hp, float move_speed,
       hit_radius{hit_radius}, is_boss{is_boss}, hp{max_hp}, max_hp{max_hp} {}
 
 void Enemy::draw(const Texture2D &texture) const {
-  DrawTextureRec(texture, curr_frame_rec, position, WHITE);
+  const Rectangle dest{position.x, position.y, get_draw_width(),
+                       get_draw_height()};
+  DrawTexturePro(texture, curr_frame_rec, dest, {0.0F, 0.0F}, 0.0F, WHITE);
   draw_hp();
 }
 
@@ -21,7 +23,7 @@ void Enemy::draw_hp() const {
   const float ratio =
       max_hp > 0 ? static_cast<float>(std::max(0, hp)) / max_hp : 0.0f;
 
-  const float bar_w = curr_frame_rec.width;
+  const float bar_w = get_draw_width();
   constexpr float bar_h = 6.0f;
   const float bar_x = position.x;
   const float bar_y = position.y - 10.0f;
@@ -36,21 +38,21 @@ void Enemy::take_damage(int dmg) {
   hp = std::max(0, hp - dmg);
 }
 auto Enemy::get_center_position() const -> Vector2 {
-  return {position.x + curr_frame_rec.width / 2.0F,
-          position.y + curr_frame_rec.height / 2.0F};
+  return {position.x + get_draw_width() / 2.0F,
+          position.y + get_draw_height() / 2.0F};
 }
 void Enemy::clamp_to_screen(float margin_x, float max_y_ratio) {
   const float max_x =
-      static_cast<float>(GetScreenWidth()) - curr_frame_rec.width - margin_x;
+      static_cast<float>(GetScreenWidth()) - get_draw_width() - margin_x;
   const float max_y = static_cast<float>(GetScreenHeight()) * max_y_ratio -
-                      curr_frame_rec.height;
+                      get_draw_height();
   position.x = std::clamp(position.x, margin_x, std::max(margin_x, max_x));
   position.y = std::clamp(position.y, 0.0f, std::max(0.0f, max_y));
 }
 bool Enemy::is_out_of_screen(float margin) const {
-  return position.x < -curr_frame_rec.width - margin ||
+  return position.x < -get_draw_width() - margin ||
          position.x > static_cast<float>(GetScreenWidth()) + margin ||
-         position.y < -curr_frame_rec.height - margin ||
+         position.y < -get_draw_height() - margin ||
          position.y > static_cast<float>(GetScreenHeight()) + margin;
 }
 Vector2 Enemy::enemy_position(Vector2 player_pos, float min_distance,
@@ -128,7 +130,7 @@ void Enemy::fire_ring_bullets(int count, float speed, float angle_offset,
 
 Normal_enemy_1::Normal_enemy_1(SpellManager &sm, Vector2 spawn_pos)
     : Enemy(sm, spawn_pos, /*max_hp=*/30, /*move_speed=*/110.0f,
-            /*hit_radius=*/22.0f, /*is_boss=*/false) {
+            /*hit_radius=*/14.0f, /*is_boss=*/false) {
   curr_frame_rec = {0.0F, 0.0F, ENEMY1_FRAME_WIDTH, ENEMY1_FRAME_HEIGHT};
   behavior_update_func = [this]() { update_attack(); };
 }
@@ -169,7 +171,7 @@ void Normal_enemy_1::update_attack() {
 
 Normal_enemy_2::Normal_enemy_2(SpellManager &sm, Vector2 spawn_pos)
     : Enemy(sm, spawn_pos, /*max_hp=*/45, /*move_speed=*/90.0f,
-            /*hit_radius=*/24.0f, /*is_boss=*/false) {
+            /*hit_radius=*/15.0f, /*is_boss=*/false) {
   curr_frame_rec = {0.0F, 0.0F, ENEMY2_FRAME_WIDTH, ENEMY2_FRAME_HEIGHT};
   behavior_update_func = [this]() { update_attack(); };
 }

@@ -9,7 +9,7 @@
 enum class AppState { MENU, PLAYING, GAME_OVER };
 
 static void handle_collisions(SpellManager &sm, Player &player,
-                              EnemyManager &em) {
+                              EnemyManager &em, float &contact_cooldown) {
   const Vector2 player_center = player.get_center_position();
 
   for (auto &spell : sm.spells) {
@@ -41,6 +41,24 @@ static void handle_collisions(SpellManager &sm, Player &player,
     }
   }
 
+  // 敌人本体碰撞检测（带短暂无敌冷却，避免冲撞时连续帧秒杀玩家）
+  if (contact_cooldown > 0.0f) {
+    contact_cooldown -= GetFrameTime();
+  } else {
+    for (const auto &enemy : em.enemies) {
+      if (!enemy || !enemy->is_alive()) {
+        continue;
+      }
+      if (CheckCollisionCircles(player_center, PLAYER_HIT_RADIUS,
+                                enemy->get_center_position(),
+                                enemy->get_hit_radius())) {
+        player.take_damage(1);
+        contact_cooldown = 1.0f;
+        break;
+      }
+    }
+  }
+
   // 当帧立刻清掉命中的子弹，避免多画一帧
   std::erase_if(sm.spells, [](const Spell &s) { return !s.alive; });
 }
@@ -57,6 +75,7 @@ int main() {
     AppState state = AppState::MENU;
     bool shouldExit = false;
     bool player_won = false;
+    float contact_cooldown = 0.0f;
     Menu menu;
 
     // 声明顺序：先 spellManager，后 player 和
@@ -73,10 +92,19 @@ int main() {
           // 先释放上一局（如果有），再按新顺序重建
           enemyManager.reset();
           player.reset();
+          contact_cooldown = 0.0f;
           spellManager = std::make_unique<SpellManager>();
           player = std::make_unique<Player>(*spellManager);
           enemyManager = std::make_unique<EnemyManager>(*spellManager);
+
+          const Vector2 player_pos = player->get_center_position();
           enemyManager->spawn<BossEnemy>();
+          for (int i = 0; i < 2; ++i) {
+            enemyManager->spawn<Normal_enemy_1>(
+                Enemy::enemy_position(player_pos));
+            enemyManager->spawn<Normal_enemy_2>(
+                Enemy::enemy_position(player_pos));
+          }
 
           state = AppState::PLAYING;
         } else if (action == MenuAction::EXIT_GAME) {
@@ -91,7 +119,8 @@ int main() {
           player->update(enemyManager->get_nearest_enemy_pos(player_pos));
           enemyManager->update(player_pos);
           spellManager->update();
-          handle_collisions(*spellManager, *player, *enemyManager);
+          handle_collisions(*spellManager, *player, *enemyManager,
+                            contact_cooldown);
 
           if (enemyManager->empty()) {
             player_won = true;

@@ -3,16 +3,19 @@
 
 #include "enemy.h"
 
-const float BOSS_FRAME_WIDTH{140.0F};
-const float BOSS_FRAME_HEIGHT{140.0F};
+const float BOSS_FRAME_WIDTH{132.0F};
+const float BOSS_FRAME_HEIGHT{137.0F};
+constexpr float BOSS_DRAW_SCALE{0.65F};
+constexpr float BOSS_FRAME_TIME{0.12F};
 constexpr int BOSS_FRAME_COUNT = 7;
 constexpr int BOSS_SHEET_COLS = 5;
-static constexpr float BOSS_HIT_RADIUS = 35.0f;
+static constexpr float BOSS_HIT_RADIUS = 24.0f;
 
 class BossEnemy : public Enemy {
 public:
   explicit BossEnemy(SpellManager &sm);
 
+  void draw(const Texture2D &texture) const override;
   void draw_hp() const override;
 
 protected:

@@ -14,6 +14,8 @@ Player::~Player() {
   UnloadTexture(texture); // 析构函数，当player对象销毁将显存的贴图毁掉
 }
 void Player::draw() const {
+  DrawCircleLinesV(get_center_position(), PLAYER_SHOOT_SPECTRUM,
+                   Fade(SKYBLUE, 0.25f));
   DrawTextureRec(texture, curr_frame_rec, position, WHITE);
   draw_hp();
 }
@@ -69,13 +71,17 @@ void Player::update(Vector2 target_pos) {
   if (IsKeyDown(KEY_DOWN)) {
     position.y += 200.0f * GetFrameTime();
   }
-  if (shoot_timer >= 0.15f) {
+  const float dist_to_target =
+      Vector2Distance(get_center_position(), target_pos);
+  if (shoot_timer >= 0.15f && dist_to_target <= PLAYER_SHOOT_SPECTRUM) {
     const Rectangle bullet_rec{344.0F, 253.0F, 32.0F, 20.0F};
     const Vector2 spawn_pos{position.x + PLAYER_FRAME_WIDTH / 2.0F, position.y};
 
-    // 算从子弹出身点指向敌人的单位方向向量
-    const Vector2 dir =
-        Vector2Normalize(Vector2Subtract(target_pos, spawn_pos));
+    // 算从子弹出生点指向敌人的单位方向向量
+    const Vector2 delta = Vector2Subtract(target_pos, spawn_pos);
+    const Vector2 dir = Vector2LengthSqr(delta) > 0.0001F
+                            ? Vector2Normalize(delta)
+                            : Vector2{0.0F, -1.0F}; // 化为单位方向向量
 
     // 速度 = 方向 * 速率
     const Vector2 velocity = Vector2Scale(dir, 500.0F);

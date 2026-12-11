@@ -11,12 +11,21 @@ constexpr float BOSS_COOLDOWN_TIME{3.0F};
 BossEnemy::BossEnemy(SpellManager &sm)
     : Enemy(sm,
             Vector2{static_cast<float>(GetScreenWidth()) / 2.0F -
-                        BOSS_FRAME_WIDTH / 2.0F,
+                        BOSS_FRAME_WIDTH * BOSS_DRAW_SCALE / 2.0F,
                     50.0F},
             /*max_hp=*/100, /*move_speed=*/85.0F,
             /*hit_radius=*/BOSS_HIT_RADIUS, /*is_boss=*/true) {
-  curr_frame_rec = {0.0F, 0.0F, BOSS_FRAME_WIDTH, BOSS_FRAME_HEIGHT};
+  draw_scale = BOSS_DRAW_SCALE;
+  curr_frame_rec = {0.0F, 0.0F, BOSS_FRAME_WIDTH, 127.0F};
   behavior_update_func = [this]() { cast_spell1(); };
+}
+
+void BossEnemy::draw(const Texture2D &texture) const {
+  const float y_offset = (frame < BOSS_SHEET_COLS) ? 11.0F * draw_scale : 0.0F;
+  const Rectangle dest{position.x, position.y + y_offset, get_draw_width(),
+                       get_draw_height()};
+  DrawTexturePro(texture, curr_frame_rec, dest, {0.0F, 0.0F}, 0.0F, WHITE);
+  draw_hp();
 }
 
 void BossEnemy::draw_hp() const {
@@ -42,13 +51,19 @@ void BossEnemy::draw_hp() const {
 
 void BossEnemy::update_frame() {
   frame_timer += GetFrameTime();
-  if (frame_timer >= ENEMY_FRAME_TIME) {
+  if (frame_timer >= BOSS_FRAME_TIME) {
     frame = (frame + 1) % BOSS_FRAME_COUNT;
-    curr_frame_rec.x =
-        static_cast<float>(frame % BOSS_SHEET_COLS) * BOSS_FRAME_WIDTH;
-    curr_frame_rec.y =
-        static_cast<float>(frame / BOSS_SHEET_COLS) * BOSS_FRAME_HEIGHT;
-    frame_timer = 0.0F;
+    const int col = frame % BOSS_SHEET_COLS;
+    const int row = frame / BOSS_SHEET_COLS;
+    curr_frame_rec.x = static_cast<float>(col) * BOSS_FRAME_WIDTH;
+    if (row == 0) {
+      curr_frame_rec.y = 0.0F;
+      curr_frame_rec.height = 127.0F;
+    } else {
+      curr_frame_rec.y = 143.0F;
+      curr_frame_rec.height = 137.0F;
+    }
+    frame_timer -= BOSS_FRAME_TIME;
   }
 }
 
@@ -76,7 +91,7 @@ void BossEnemy::cast_spell1() {
     constexpr int line_count = 12;
     constexpr float start_radius = 45.0F;
     constexpr float radius_step = 26.0F;
-    constexpr float angular_speed = 5.0F; // 旋转角速度（弧度/秒）
+    constexpr float angular_speed = 3.0F; // 旋转角速度（弧度/秒）
     const float base_angle = spell1_radian_degree;
     const Vector2 radial_dir{std::cos(base_angle), std::sin(base_angle)};
     const Vector2 tangent_dir{-radial_dir.y, radial_dir.x};
@@ -116,7 +131,7 @@ void BossEnemy::cast_spell1() {
     behavior_timer = 0.0F;
     behavior_update_func = [this]() { cool_down(); };
   }
-}
+} // boss专有的弹幕
 
 void BossEnemy::cast_spell2() {
   fire_aimed_bullet(220.0F);
