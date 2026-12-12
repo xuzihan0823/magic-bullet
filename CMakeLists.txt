@@ -25,3 +25,12 @@ add_executable(magic_bullet
 target_link_libraries(magic_bullet
     PRIVATE PkgConfig::RAYLIB
 )
+
+add_subdirectory(src/moonveil)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(moonveil_test tests/moonveil_test.cpp)
+    target_link_libraries(moonveil_test PRIVATE moonveil_core)
+    add_test(NAME moonveil_run COMMAND moonveil_test)
+endif()
