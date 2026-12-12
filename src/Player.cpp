@@ -1,4 +1,5 @@
 #include "Player.h"
+#include "game_font.h"
 #include "raylib.h"
 #include "raymath.h"
 #include "spell_manager.h"
@@ -37,16 +38,15 @@ void Player::draw_hp() const {
     bar_color = GOLD;
   }
 
-  DrawText("HP", static_cast<int>(bar_x) - 36, static_cast<int>(bar_y) - 1, 20,
-           RAYWHITE);
+  game_font::draw_ui("HP", bar_x - 36.0f, bar_y - 1.0f, 20.0f, RAYWHITE);
   DrawRectangleRec({bar_x, bar_y, bar_w, bar_h}, Color{40, 48, 78, 220});
   DrawRectangleRec({bar_x, bar_y, bar_w * ratio, bar_h}, bar_color);
   DrawRectangleLinesEx({bar_x, bar_y, bar_w, bar_h}, 2.0f, RAYWHITE); // 边框
 
   const char *hp_text = TextFormat("%d / %d", std::max(0, hp), max_hp);
-  int text_w = MeasureText(hp_text, 16);
-  DrawText(hp_text, static_cast<int>(bar_x + bar_w - text_w),
-           static_cast<int>(bar_y + bar_h + 4), 16, RAYWHITE);
+  const float text_w = game_font::measure_ui(hp_text, 16.0f);
+  game_font::draw_ui(hp_text, bar_x + bar_w - text_w, bar_y + bar_h + 4.0f,
+                     16.0f, RAYWHITE);
 }
 
 void Player::take_damage(int dmg) {

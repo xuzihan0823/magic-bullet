@@ -1,4 +1,5 @@
 #include "boss_enemy.h"
+#include "game_font.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -40,15 +41,16 @@ void BossEnemy::draw_hp() const {
   const float ratio =
       max_hp > 0 ? static_cast<float>(std::max(0, hp)) / max_hp : 0.0f;
 
-  DrawText("BOSS", static_cast<int>(bar_x) - 58, static_cast<int>(bar_y) - 2,
-           20, RAYWHITE);
+  const float boss_label_w = game_font::measure_title("BOSS", 22.0f);
+  game_font::draw_title("BOSS", bar_x - boss_label_w - 10.0f, bar_y - 4.0f,
+                        22.0f, GOLD);
   DrawRectangleRec({bar_x, bar_y, bar_w, bar_h}, Color{40, 48, 78, 220});
   DrawRectangleRec({bar_x, bar_y, bar_w * ratio, bar_h}, RED);
   DrawRectangleLinesEx({bar_x, bar_y, bar_w, bar_h}, 2.0f, RAYWHITE);
 
   const char *hp_text = TextFormat("%d / %d", std::max(0, hp), max_hp);
-  DrawText(hp_text, static_cast<int>(bar_x + bar_w) + 10,
-           static_cast<int>(bar_y) - 1, 18, RAYWHITE);
+  game_font::draw_ui(hp_text, bar_x + bar_w + 10.0f, bar_y - 1.0f, 18.0f,
+                     RAYWHITE);
 }
 
 void BossEnemy::update_frame() {

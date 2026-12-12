@@ -1,6 +1,7 @@
 #include "Player.h"
 #include "boss_enemy.h"
 #include "enemy_manager.h"
+#include "game_font.h"
 #include "menu.h"
 #include "raylib.h"
 #include "spell_manager.h"
@@ -74,6 +75,7 @@ int main() {
   InitWindow(screenWidth, screenHeight, "Magic Shooting Game");
   SetTargetFPS(60);
   SetExitKey(KEY_NULL); // 避免按 ESC 直接关窗口，方便战斗中返回菜单
+  game_font::load();
 
   {
     AppState state = AppState::MENU;
@@ -114,7 +116,6 @@ int main() {
         }
       } else if (state == AppState::PLAYING) {
         if (IsKeyPressed(KEY_ESCAPE)) {
-          menu.current_page = Menu::Page::MAIN;
           state = AppState::MENU;
         } else {
           const Vector2 player_pos = player->get_center_position();
@@ -141,48 +142,48 @@ int main() {
           }
         }
       } else if (state == AppState::UPGRADE) {
-          if (upgradeMenu.update(*player)) {
-            waveManager->start_wave(waveManager->get_current_wave() + 1,
-                                    player->get_center_position());
-            state = AppState::PLAYING;
-          }
-        } else if (state == AppState::GAME_OVER) {
-          if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) ||
-              IsKeyPressed(KEY_ESCAPE)) {
-            menu.current_page = Menu::Page::MAIN;
-            state = AppState::MENU;
-          }
+        if (upgradeMenu.update(*player)) {
+          waveManager->start_wave(waveManager->get_current_wave() + 1,
+                                  player->get_center_position());
+          state = AppState::PLAYING;
         }
-
-        // 2. 绘制画面
-        BeginDrawing();
-        ClearBackground({15, 18, 32, 255});
-
-        if (state == AppState::MENU) {
-          menu.draw();
-        } else if (state == AppState::PLAYING) {
-          enemyManager->draw();
-          spellManager->draw();
-          player->draw();
-          waveManager->draw();
-          DrawFPS(10, 10);
-        } else if (state == AppState::UPGRADE) {
-          upgradeMenu.draw(*player, waveManager->get_current_wave());
-        } else if (state == AppState::GAME_OVER) {
-          const char *title = player_won ? "YOU WIN!" : "GAME OVER";
-          Color title_color = player_won ? GOLD : RED;
-          int title_w = MeasureText(title, 56);
-          DrawText(title, (screenWidth - title_w) / 2, 280, 56, title_color);
-
-          const char *hint = "Press ENTER or ESC to return to menu";
-          int hint_w = MeasureText(hint, 22);
-          DrawText(hint, (screenWidth - hint_w) / 2, 370, 22, RAYWHITE);
+      } else if (state == AppState::GAME_OVER) {
+        if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) ||
+            IsKeyPressed(KEY_ESCAPE)) {
+          state = AppState::MENU;
         }
-
-        EndDrawing();
       }
-    }
 
-    CloseWindow();
-    return 0;
+      // 2. 绘制画面
+      BeginDrawing();
+      ClearBackground({15, 18, 32, 255});
+
+      if (state == AppState::MENU) {
+        menu.draw();
+      } else if (state == AppState::PLAYING) {
+        enemyManager->draw();
+        spellManager->draw();
+        player->draw();
+        waveManager->draw();
+        DrawFPS(10, 10);
+      } else if (state == AppState::UPGRADE) {
+        upgradeMenu.draw(*player, waveManager->get_current_wave());
+      } else if (state == AppState::GAME_OVER) {
+        const char *title = player_won ? "YOU WIN!" : "GAME OVER";
+        Color title_color = player_won ? GOLD : RED;
+        game_font::draw_title_centered(title, screenWidth * 0.5f, 275.0f, 60.0f,
+                                       title_color);
+
+        const char *hint = "Press ENTER or ESC to return to menu";
+        game_font::draw_ui_centered(hint, screenWidth * 0.5f, 370.0f, 22.0f,
+                                    RAYWHITE);
+      }
+
+      EndDrawing();
+    }
   }
+
+  game_font::unload();
+  CloseWindow();
+  return 0;
+}

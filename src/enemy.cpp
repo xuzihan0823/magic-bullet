@@ -59,9 +59,10 @@ void Enemy::evade_from(Vector2 player_pos, float speed, float dt,
   const Vector2 away_dir =
       dist > 0.001F ? Vector2Scale(away, 1.0F / dist) : Vector2{0.0F, -1.0F};
 
-  // 1. 切向绕行分量：优先朝向场地中央一侧滑步，避免被逼进角落死锁
-  const Vector2 arena_center{static_cast<float>(GetScreenWidth()) * 0.5F,
-                             static_cast<float>(GetScreenHeight()) * 0.32F};
+  // 1. 切向绕行分量：优先朝向活动区域中央一侧滑步，避免被逼进角落死锁
+  const Vector2 arena_center{
+      static_cast<float>(GetScreenWidth()) * 0.5F,
+      static_cast<float>(GetScreenHeight()) * (max_y_ratio * 0.5F)};
   const Vector2 to_arena = Vector2Subtract(arena_center, center);
   const Vector2 perp_ccw{-away_dir.y, away_dir.x};
   const Vector2 perp_cw{away_dir.y, -away_dir.x};
@@ -152,13 +153,7 @@ void Normal_enemy_1::update_frame() {
 }
 
 void Normal_enemy_1::update_move(Vector2 player_pos, float dt) {
-  const float dist = Vector2Distance(get_center_position(), player_pos);
-
-  if (dist < evade_distance) {
-    evade_from(player_pos, move_speed, dt, 20.0F, 0.65F);
-  } else {
-    velocity = {0.0F, 0.0F};
-  }
+  evade_from(player_pos, move_speed, dt, 20.0F, 1.0F);
 }
 
 void Normal_enemy_1::update_attack() {

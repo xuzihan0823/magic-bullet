@@ -1,33 +1,56 @@
 #include "wave_manager.h"
 #include "boss_enemy.h"
 #include "enemy.h"
+#include "game_font.h"
 #include "raymath.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 WaveManager::WaveManager(EnemyManager &em) : enemy_manager{em} {}
 
-void WaveManager::start_wave(int wave_num, Vector2 player_pos) {
-  current_wave = wave_num;
-  spawn_timer = 0.0f;
-  boss_wave = (current_wave >= total_waves);
+const WaveManager::WaveConfig &WaveManager::get_wave_config(int wave_num) {
+  static constexpr std::array<WaveConfig, 5> kWaveConfigs{{
+      // duration, spawn_interval, cluster_size, enemy2_chance, max_minions,
+      // has_boss
+      {20.0f, 4.2f, 2, 0, 8, false},   // Wave 1: 热身，纯 enemy1 远程怪
+      {25.0f, 3.6f, 2, 40, 10, false}, // Wave 2: 引入 enemy2 冲撞怪（6:4）
+      {30.0f, 3.2f, 3, 50, 12, false}, // Wave 3: 刷怪加快、每批 3 只
+      {35.0f, 2.8f, 3, 60, 14, false}, // Wave 4: 高压混合波
+      {60.0f, 5.5f, 2, 45, 5, true},   // Wave 5: Boss 战 + 低频少量小怪
+  }};
+  const int idx =
+      std::clamp(wave_num - 1, 0, static_cast<int>(kWaveConfigs.size()) - 1);
+  return kWaveConfigs[static_cast<size_t>(idx)];
+}
 
-  if (current_wave == 1) {
-    wave_timer = 25.0f;
-    spawn_interval = 4.2f;
-    cluster_size = 2;
-  } else if (current_wave == 2) {
-    wave_timer = 30.0f;
-    spawn_interval = 3.5f;
-    cluster_size = 3;
-  } else {
-    wave_timer = 40.0f;
-    spawn_interval = 4.8f;
-    cluster_size = 2;
+int WaveManager::count_alive_minions() const {
+  int count = 0;
+  for (const auto &enemy : enemy_manager.enemies) {
+    if (enemy && enemy->is_alive() && !enemy->is_boss) {
+      ++count;
+    }
   }
+  return count;
+}
+
+bool WaveManager::has_alive_boss() const {
+  for (const auto &enemy : enemy_manager.enemies) {
+    if (enemy && enemy->is_alive() && enemy->is_boss) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void WaveManager::start_wave(int wave_num, Vector2 player_pos) {
+  current_wave = std::clamp(wave_num, 1, total_waves);
+  current_config = get_wave_config(current_wave);
+  wave_timer = current_config.duration;
+  spawn_timer = 0.0f;
 
   // 开局立刻刷第一批小怪；最终波额外刷出 Boss
-  if (boss_wave) {
+  if (current_config.has_boss) {
     enemy_manager.spawn<BossEnemy>();
   }
   spawn_cluster(player_pos);
@@ -41,7 +64,7 @@ void WaveManager::update(Vector2 player_pos, float dt) {
   wave_timer = std::max(0.0f, wave_timer - dt);
   spawn_timer += dt;
 
-  if (spawn_timer >= spawn_interval && wave_timer > 2.0f) {
+  if (spawn_timer >= current_config.spawn_interval && wave_timer > 2.0f) {
     spawn_timer = 0.0f;
     spawn_cluster(player_pos);
   }
@@ -50,15 +73,19 @@ void WaveManager::update(Vector2 player_pos, float dt) {
 void WaveManager::draw() const {
   const int sec = static_cast<int>(std::ceil(std::max(0.0f, wave_timer)));
   const char *text =
-      TextFormat("WAVE %d / %d   %ds", current_wave, total_waves, sec);
-  constexpr int font_size = 22;
-  const int text_w = MeasureText(text, font_size);
-  const int x = (GetScreenWidth() - text_w) / 2;
-  const int y = 6;
-  DrawText(text, x, y, font_size, sec <= 5 ? GOLD : RAYWHITE);
+      current_config.has_boss
+          ? TextFormat("BOSS WAVE   %ds", sec)
+          : TextFormat("WAVE %d / %d   %ds", current_wave, total_waves, sec);
+  game_font::draw_ui_centered(text, static_cast<float>(GetScreenWidth()) * 0.5f,
+                              6.0f, 22.0f, sec <= 5 ? GOLD : RAYWHITE);
 }
 
-bool WaveManager::is_wave_finished() const { return wave_timer <= 0.0f; }
+bool WaveManager::is_wave_finished() const {
+  if (current_config.has_boss && !has_alive_boss()) {
+    return true;
+  }
+  return wave_timer <= 0.0f;
+}
 
 Vector2 WaveManager::pick_spawn_anchor(Vector2 player_pos, float min_distance,
                                        float margin_x, float max_y_ratio,
@@ -93,20 +120,26 @@ Vector2 WaveManager::pick_spawn_anchor(Vector2 player_pos, float min_distance,
 }
 
 void WaveManager::spawn_cluster(Vector2 player_pos) {
+  const int remaining_slots =
+      current_config.max_minions - count_alive_minions();
+  if (remaining_slots <= 0) {
+    return;
+  }
+  const int spawn_count =
+      std::min(current_config.cluster_size, remaining_slots);
+
   // 先在远离玩家的安全区域选一个集群中心点，再在其周围成块刷怪
   const Vector2 anchor = pick_spawn_anchor(player_pos);
   const float max_x = static_cast<float>(GetScreenWidth()) - 100.0f;
   const float max_y = static_cast<float>(GetScreenHeight()) * 0.55f;
 
-  for (int i = 0; i < cluster_size; ++i) {
+  for (int i = 0; i < spawn_count; ++i) {
     const float offset_x = static_cast<float>(GetRandomValue(-45, 45));
     const float offset_y = static_cast<float>(GetRandomValue(-35, 35));
     const Vector2 pos{std::clamp(anchor.x + offset_x, 30.0f, max_x),
                       std::clamp(anchor.y + offset_y, 40.0f, max_y)};
 
-    // 第 1 波偏多远程怪，第 2 波起提高冲撞怪比例
-    const int enemy2_chance = (current_wave == 1) ? 35 : 55;
-    if (GetRandomValue(1, 100) <= enemy2_chance) {
+    if (GetRandomValue(1, 100) <= current_config.enemy2_chance) {
       enemy_manager.spawn<Normal_enemy_2>(pos);
     } else {
       enemy_manager.spawn<Normal_enemy_1>(pos);

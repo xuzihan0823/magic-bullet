@@ -1,4 +1,5 @@
 #include "upgrade_menu.h"
+#include "game_font.h"
 #include <algorithm>
 #include <vector>
 
@@ -111,11 +112,10 @@ bool UpgradeMenu::update(Player &player) {
 }
 
 void UpgradeMenu::draw(const Player &player, int cleared_wave) const {
-  const int screen_w = GetScreenWidth();
+  const float center_x = static_cast<float>(GetScreenWidth()) * 0.5f;
   const char *header =
       TextFormat("WAVE %d CLEARED! CHOOSE AN UPGRADE", cleared_wave);
-  const int header_w = MeasureText(header, 32);
-  DrawText(header, (screen_w - header_w) / 2, 160, 32, GOLD);
+  game_font::draw_title_centered(header, center_x, 156.0f, 34.0f, GOLD);
 
   const Vector2 mouse = GetMousePosition();
   for (int i = 0; i < 3; ++i) {
@@ -126,24 +126,18 @@ void UpgradeMenu::draw(const Player &player, int cleared_wave) const {
     DrawRectangleLinesEx(card, hovered ? 3.5f : 2.5f, choices[i].accent_color);
 
     const char *key_hint = TextFormat("[%d]", i + 1);
-    DrawText(key_hint, static_cast<int>(card.x) + 12,
-             static_cast<int>(card.y) + 12, 18, GRAY);
+    game_font::draw_ui(key_hint, card.x + 12.0f, card.y + 10.0f, 18.0f, GRAY);
 
-    const int title_w = MeasureText(choices[i].title.c_str(), 24);
-    DrawText(choices[i].title.c_str(),
-             static_cast<int>(card.x + (CARD_W - title_w) * 0.5f),
-             static_cast<int>(card.y) + 52, 24, RAYWHITE);
-
-    const int desc_w = MeasureText(choices[i].desc.c_str(), 18);
-    DrawText(choices[i].desc.c_str(),
-             static_cast<int>(card.x + (CARD_W - desc_w) * 0.5f),
-             static_cast<int>(card.y) + 98, 18, choices[i].accent_color);
+    const float card_center_x = card.x + CARD_W * 0.5f;
+    game_font::draw_ui_centered(choices[i].title.c_str(), card_center_x,
+                                card.y + 52.0f, 24.0f, RAYWHITE);
+    game_font::draw_ui_centered(choices[i].desc.c_str(), card_center_x,
+                                card.y + 98.0f, 18.0f, choices[i].accent_color);
   }
 
   const char *stats_text = TextFormat(
       "HP: %d/%d  |  SPD: %.0f  |  DMG: %d  |  CD: %.2fs  |  RNG: %.0f",
       player.hp, player.max_hp, player.stats.move_speed, player.stats.damage,
       player.stats.shoot_interval, player.stats.shoot_range);
-  const int stats_w = MeasureText(stats_text, 18);
-  DrawText(stats_text, (screen_w - stats_w) / 2, 470, 18, LIGHTGRAY);
+  game_font::draw_ui_centered(stats_text, center_x, 470.0f, 18.0f, LIGHTGRAY);
 }

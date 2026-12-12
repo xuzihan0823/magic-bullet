@@ -87,7 +87,6 @@ protected:
 
 private:
   float shoot_interval{1.5f};
-  float evade_distance{320.0f};
   void update_attack();
 };
 class Normal_enemy_2 : public Enemy {

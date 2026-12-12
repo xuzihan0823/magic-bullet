@@ -1,4 +1,5 @@
 #include "spell_manager.h"
+#include "game_font.h"
 #include "raylib.h"
 #include "raymath.h"
 #include <format>
@@ -13,7 +14,8 @@ void SpellManager::draw() const {
   for (auto &spell : spells) {
     spell.draw(texture);
   }
-  DrawText(std::format("Spells{}", spells.size()).c_str(), 500, 5, 20, BLACK);
+  game_font::draw_ui(std::format("Spells: {}", spells.size()).c_str(), 500.0f,
+                     5.0f, 18.0f, LIGHTGRAY);
 }
 void SpellManager::add_spell(const Rectangle frame_rec, const Vector2 &position,
                              const Vector2 &velocity,

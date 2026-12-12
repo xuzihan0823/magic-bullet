@@ -19,15 +19,25 @@ public:
   float get_remaining_time() const { return wave_timer; }
 
 private:
+  struct WaveConfig {
+    float duration;
+    float spawn_interval;
+    int cluster_size;
+    int enemy2_chance; // 0~100
+    int max_minions;
+    bool has_boss;
+  };
+
   EnemyManager &enemy_manager;
   int current_wave{0};
-  int total_waves{3};
+  int total_waves{5};
   float wave_timer{0.0f};
   float spawn_timer{0.0f};
-  float spawn_interval{4.0f};
-  int cluster_size{2};
-  bool boss_wave{false};
+  WaveConfig current_config{20.0f, 4.2f, 2, 0, 8, false};
 
+  static const WaveConfig &get_wave_config(int wave_num);
+  int count_alive_minions() const;
+  bool has_alive_boss() const;
   void spawn_cluster(Vector2 player_pos);
   Vector2 pick_spawn_anchor(Vector2 player_pos, float min_distance = 260.0f,
                             float margin_x = 60.0f, float max_y_ratio = 0.5f,
