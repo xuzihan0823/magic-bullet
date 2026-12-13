@@ -46,6 +46,15 @@ int WaveManager::count_alive_minions() const {
   return count;
 }
 
+bool WaveManager::has_alive_boss() const {
+  for (const auto &enemy : enemy_manager.enemies) {
+    if (enemy && enemy->is_alive() && enemy->is_boss) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void WaveManager::start_wave(int level_num, Vector2 player_pos) {
   current_wave = std::clamp(level_num, 1, total_waves);
   current_config = get_level_config(current_wave);
@@ -89,7 +98,12 @@ void WaveManager::draw() const {
                               6.0f, 22.0f, sec <= 5 ? GOLD : RAYWHITE);
 }
 
-bool WaveManager::is_wave_finished() const { return wave_timer <= 0.0f; }
+bool WaveManager::is_wave_finished() const {
+  if (current_config.has_boss && !has_alive_boss()) {
+    return true;
+  }
+  return wave_timer <= 0.0f;
+}
 
 Vector2 WaveManager::pick_spawn_anchor(Vector2 player_pos, float min_distance,
                                        float margin_x, float max_y_ratio,

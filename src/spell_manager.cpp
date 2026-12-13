@@ -16,8 +16,8 @@ void SpellManager::draw() const {
   for (auto &spell : spells) {
     spell.draw(texture);
   }
-  game_font::draw_ui(std::format("Spells: {}", spells.size()).c_str(), 500.0f,
-                     5.0f, 18.0f, LIGHTGRAY);
+  game_font::draw_ui(std::format("Spells: {}", spells.size()).c_str(), 110.0f,
+                     10.0f, 18.0f, LIGHTGRAY);
 }
 void SpellManager::add_spell(const Rectangle frame_rec, const Vector2 &position,
                              const Vector2 &velocity,
@@ -60,8 +60,7 @@ void Spell::update(
         constexpr float homing_turn_rate = 5.5F; // 弧度/秒，轻微平滑追踪
         const float curr_angle = std::atan2(velocity.y, velocity.x);
         const float target_angle = std::atan2(desired.y, desired.x);
-        const float diff =
-            std::remainder(target_angle - curr_angle, 2.0F * PI);
+        const float diff = std::remainder(target_angle - curr_angle, 2.0F * PI);
         const float max_step = homing_turn_rate * dt;
         const float new_angle =
             curr_angle + std::clamp(diff, -max_step, max_step);

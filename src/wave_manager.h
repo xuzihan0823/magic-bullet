@@ -43,6 +43,7 @@ private:
 
   static WaveConfig get_level_config(int level_num);
   int count_alive_minions() const;
+  bool has_alive_boss() const;
   void spawn_cluster(Vector2 player_pos);
   Vector2 pick_spawn_anchor(Vector2 player_pos, float min_distance = 260.0f,
                             float margin_x = 60.0f, float max_y_ratio = 0.5f,

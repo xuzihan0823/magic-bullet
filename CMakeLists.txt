@@ -22,6 +22,7 @@ add_executable(magic_bullet
     src/menu.cpp
     src/game_font.cpp
     src/background.cpp
+    src/audio.cpp
 )
 
 target_link_libraries(magic_bullet

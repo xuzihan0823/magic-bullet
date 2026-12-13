@@ -1,4 +1,5 @@
 #include "Player.h"
+#include "audio.h"
 #include "game_font.h"
 #include "raylib.h"
 #include "raymath.h"
@@ -114,6 +115,7 @@ void Player::shoot(Vector2 target_pos) {
   auto update_func = [](Vector2 v) { return v; };
   spell_manager.add_spell(bullet_rec, spawn_pos, velocity, update_func,
                           rotation, true);
+  game_audio::play(game_audio::Sfx::Shoot);
 }
 
 void Player::shoot_sniper(Vector2 target_pos) {
@@ -134,11 +136,11 @@ void Player::shoot_sniper(Vector2 target_pos) {
                           rotation, /*from_player=*/true, /*lifetime=*/-1.0F,
                           /*damage=*/stats.damage * 4, /*homing=*/false,
                           /*pierce=*/2, /*draw_scale=*/1.3F);
+  game_audio::play(game_audio::Sfx::Sniper);
 }
 
 void Player::clamp_to_screen() {
-  const float max_x =
-      static_cast<float>(GetScreenWidth()) - PLAYER_FRAME_WIDTH;
+  const float max_x = static_cast<float>(GetScreenWidth()) - PLAYER_FRAME_WIDTH;
   const float max_y =
       static_cast<float>(GetScreenHeight()) - PLAYER_FRAME_HEIGHT;
   position.x = std::clamp(position.x, 0.0f, std::max(0.0f, max_x));

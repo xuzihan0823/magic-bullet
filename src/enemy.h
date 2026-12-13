@@ -73,7 +73,8 @@ protected:
   void evade_from(Vector2 player_pos, float speed, float dt,
                   float margin_x = 20.0f, float max_y_ratio = 0.65f);
   void fire_aimed_bullet(float speed,
-                         Rectangle frame_rec = {412.0F, 211.0F, 24.0F, 24.0F});
+                         Rectangle frame_rec = {412.0F, 211.0F, 24.0F, 24.0F},
+                         float lifetime = -1.0F);
   void fire_ring_bullets(int count, float speed, float angle_offset = 0.0F,
                          Rectangle frame_rec = {412.0F, 211.0F, 24.0F, 24.0F});
 };

@@ -1,4 +1,5 @@
 #include "Player.h"
+#include "audio.h"
 #include "background.h"
 #include "boss_enemy.h"
 #include "enemy_manager.h"
@@ -38,6 +39,9 @@ static void handle_collisions(SpellManager &sm, Player &player,
                                   enemy->get_hit_radius())) {
           const int dmg = spell.damage > 0 ? spell.damage : player.stats.damage;
           enemy->take_damage(dmg);
+          if (!enemy->is_alive()) {
+            game_audio::play(game_audio::Sfx::EnemyKill);
+          }
           if (spell.pierce > 0) {
             --spell.pierce;
             spell.hit_targets.push_back(enemy.get());
@@ -51,6 +55,7 @@ static void handle_collisions(SpellManager &sm, Player &player,
       if (CheckCollisionCircles(spell.position, spell_radius, player_center,
                                 PLAYER_HIT_RADIUS)) {
         player.take_damage(1);
+        game_audio::play(game_audio::Sfx::PlayerHit);
         spell.alive = false;
       }
     }
@@ -70,6 +75,7 @@ static void handle_collisions(SpellManager &sm, Player &player,
                                 enemy->get_center_position(),
                                 enemy->get_body_collision_radius())) {
         player.take_damage(enemy->get_contact_damage());
+        game_audio::play(game_audio::Sfx::PlayerHit);
         contact_cooldown = 1.0f;
         break;
       }
@@ -89,6 +95,7 @@ int main() {
   SetExitKey(KEY_NULL); // 避免按 ESC 直接关窗口，方便战斗中返回菜单
   game_font::load();
   game_bg::load();
+  game_audio::load();
 
   {
     AppState state = AppState::MENU;
@@ -106,10 +113,20 @@ int main() {
     std::unique_ptr<WaveManager> waveManager;
 
     while (!WindowShouldClose() && !shouldExit) {
+      if (IsKeyPressed(KEY_M)) {
+        game_audio::toggle_mute();
+      }
+      const bool is_boss_level =
+          waveManager &&
+          waveManager->get_current_wave() >= waveManager->get_total_waves();
+      game_audio::update_bgm(GetFrameTime(), state == AppState::PLAYING,
+                             is_boss_level);
+
       // 1. 更新逻辑
       if (state == AppState::MENU) {
         MenuAction action = menu.update();
         if (action == MenuAction::START_GAME) {
+          game_audio::play(game_audio::Sfx::Click);
           // 先释放上一局（如果有），再按新顺序重建
           waveManager.reset();
           enemyManager.reset();
@@ -143,21 +160,25 @@ int main() {
 
           if (!player->is_alive()) {
             player_won = false;
+            game_audio::play(game_audio::Sfx::Lose);
             state = AppState::GAME_OVER;
           } else if (waveManager->is_wave_finished()) {
             if (waveManager->has_next_wave()) {
               enemyManager->clear();
               spellManager->spells.clear();
               upgradeMenu.open();
+              game_audio::play(game_audio::Sfx::Upgrade);
               state = AppState::UPGRADE;
             } else {
               player_won = true;
+              game_audio::play(game_audio::Sfx::Win);
               state = AppState::GAME_OVER;
             }
           }
         }
       } else if (state == AppState::UPGRADE) {
         if (upgradeMenu.update(*player)) {
+          game_audio::play(game_audio::Sfx::Click);
           waveManager->start_wave(waveManager->get_current_wave() + 1,
                                   player->get_center_position());
           state = AppState::PLAYING;
@@ -202,6 +223,7 @@ int main() {
     }
   }
 
+  game_audio::unload();
   game_bg::unload();
   game_font::unload();
   CloseWindow();
