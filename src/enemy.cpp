@@ -103,8 +103,8 @@ void Enemy::evade_from(Vector2 player_pos, float speed, float dt,
 }
 
 // 瞄准玩家的弹幕
-void Enemy::fire_aimed_bullet(float speed, Rectangle frame_rec,
-                              float lifetime) {
+void Enemy::fire_aimed_bullet(float speed, Rectangle frame_rec, float lifetime,
+                              bool homing, float homing_turn_rate) {
   const Vector2 center = get_center_position();
   const Vector2 delta = Vector2Subtract(target_player_pos, center);
   const Vector2 direction = Vector2LengthSqr(delta) > 0.0001F
@@ -115,7 +115,8 @@ void Enemy::fire_aimed_bullet(float speed, Rectangle frame_rec,
   const Vector2 bullet_vel = Vector2Scale(direction, speed);
   auto update_func = [](Vector2 v) { return v; };
   spell_manager.add_spell(frame_rec, spawn_pos, bullet_vel, update_func, 0.0F,
-                          false, lifetime);
+                          false, lifetime, 0, homing, 0, 1.0F,
+                          homing_turn_rate);
 }
 // 环形弹幕
 void Enemy::fire_ring_bullets(int count, float speed, float angle_offset,
@@ -164,8 +165,8 @@ void Normal_enemy_1::update_attack() {
     return;
   }
   behavior_timer = 0.0F;
-  // 降低弹速并延长存活时间，形成滞留封路效果
-  fire_aimed_bullet(115.0F, {412.0F, 211.0F, 24.0F, 24.0F}, 8.0F);
+  // 降低弹速、延长存活时间，并附加极轻量追踪（0.65 rad/s）
+  fire_aimed_bullet(115.0F, {412.0F, 211.0F, 24.0F, 24.0F}, 8.0F, true, 0.65F);
 }
 
 Normal_enemy_2::Normal_enemy_2(SpellManager &sm, Vector2 spawn_pos)

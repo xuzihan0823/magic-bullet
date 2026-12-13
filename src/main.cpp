@@ -152,9 +152,11 @@ int main() {
           waveManager->update(player_pos, GetFrameTime());
           player->update(enemyManager->get_nearest_enemy_pos(player_pos));
           enemyManager->update(player_pos);
-          spellManager->update([&enemyManager](Vector2 from_pos) {
-            return enemyManager->get_nearest_enemy_pos(from_pos);
-          });
+          spellManager->update(
+              [&enemyManager](Vector2 from_pos) {
+                return enemyManager->get_nearest_enemy_pos(from_pos);
+              },
+              player_pos);
           handle_collisions(*spellManager, *player, *enemyManager,
                             contact_cooldown);
 

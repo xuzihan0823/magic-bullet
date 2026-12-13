@@ -24,8 +24,8 @@ public:
   SpellManager &spell_manager;
   PlayerStats stats{};
   float shoot_timer = 0.0f;
-  int hp{100};
-  int max_hp{100};
+  int hp{20};
+  int max_hp{20};
   Vector2 get_center_position() const {
     return {position.x + 16.0f, position.y + 24.0f};
   }
@@ -40,7 +40,7 @@ private:
   void shoot(Vector2 target_pos);
   void shoot_sniper(Vector2 target_pos);
   float sniper_timer = 0.0f;
-  float sniper_interval = 2.5f;
+  float sniper_interval = 4.0f;
   static constexpr float PLAYER_FRAME_WIDTH = 32.0f;
   static constexpr float PLAYER_FRAME_HEIGHT = 48.0f;
 

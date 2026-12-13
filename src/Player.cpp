@@ -90,7 +90,7 @@ void Player::update(std::optional<Vector2> target_pos) {
     shoot_timer = 0.0f;
   }
   if (sniper_timer >= sniper_interval &&
-      dist_to_target <= stats.shoot_range * 1.35f) {
+      dist_to_target <= stats.shoot_range * 1.6f) {
     shoot_sniper(*target_pos);
     sniper_timer = 0.0f;
   }
@@ -129,12 +129,12 @@ void Player::shoot_sniper(Vector2 target_pos) {
                           : Vector2{0.0F, -1.0F};
 
   // 高速直线穿透弹：不追踪、4 倍基础伤害、可穿透 2 个敌人
-  const Vector2 velocity = Vector2Scale(dir, 1100.0F);
+  const Vector2 velocity = Vector2Scale(dir, 1200.0F);
   const float rotation = std::atan2(dir.y, dir.x) * RAD2DEG;
   auto update_func = [](Vector2 v) { return v; };
   spell_manager.add_spell(sniper_rec, spawn_pos, velocity, update_func,
                           rotation, /*from_player=*/true, /*lifetime=*/-1.0F,
-                          /*damage=*/stats.damage * 4, /*homing=*/false,
+                          /*damage=*/stats.damage * 1.5, /*homing=*/false,
                           /*pierce=*/2, /*draw_scale=*/1.3F);
   game_audio::play(game_audio::Sfx::Sniper);
 }

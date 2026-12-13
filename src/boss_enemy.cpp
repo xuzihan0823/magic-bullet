@@ -85,18 +85,17 @@ void BossEnemy::cool_down() {
 }
 
 void BossEnemy::cast_spell1() {
-  constexpr float skill_duration = 3.2F; // 旋转弹幕的持续时间
   constexpr float ring_interval = 0.65F; // 环形弹幕发射间隔
   const float dt = GetFrameTime();
   const Vector2 center = get_center_position();
   *orbit_center = center;
 
-  // 1. 第一帧生成一条固定围绕 Boss 旋转的线性弹幕（像表针一样整条绕中心旋转）
+  // 1. 首次调用生成围绕 Boss 持续旋转的线性弹幕（常驻存在，无冷却）
   if (spell1_step == 0) {
     constexpr int line_count = 12;
     constexpr float start_radius = 45.0F;
-    constexpr float radius_step = 26.0F;
-    constexpr float angular_speed = 3.0F; // 旋转角速度（弧度/秒）
+    constexpr float radius_step = 35.0F;
+    constexpr float angular_speed = 8.0F; // 旋转角速度（弧度/秒）
     const float base_angle = spell1_radian_degree;
     const Vector2 radial_dir{std::cos(base_angle), std::sin(base_angle)};
     const Vector2 tangent_dir{-radial_dir.y, radial_dir.x};
@@ -128,28 +127,19 @@ void BossEnemy::cast_spell1() {
       };
 
       spell_manager.add_spell(line_frame_rec, spawn_pos, init_velocity,
-                              orbit_update_func, 0.0F, false, skill_duration);
+                              orbit_update_func, 0.0F, false, -1.0F);
     }
     spell1_step = 1;
     behavior_timer = ring_interval; // 立即触发第一波环形弹幕
   }
 
-  // 2. 旋转期间周期性发射环形弹幕作为配合
+  // 2. 持续周期性发射环形弹幕（无冷却）
   behavior_timer += dt;
   if (behavior_timer >= ring_interval) {
     behavior_timer = 0.0F;
     const float ring_offset = static_cast<float>(spell1_step) * 0.12F;
     fire_ring_bullets(16, 170.0F, ring_offset);
     ++spell1_step;
-  }
-
-  // 3. 持续时间结束后恢复冷却
-  spell1_radian_degree += dt;
-  if (spell1_radian_degree >= skill_duration) {
-    spell1_step = 0;
-    spell1_radian_degree = 0.0F;
-    behavior_timer = 0.0F;
-    behavior_update_func = [this]() { cool_down(); };
   }
 } // boss专有的弹幕
 

@@ -151,16 +151,44 @@ void WaveManager::spawn_cluster(Vector2 player_pos) {
   const float max_x = static_cast<float>(GetScreenWidth()) - 100.0f;
   const float max_y = static_cast<float>(GetScreenHeight()) * 0.55f;
 
+  constexpr float min_enemy_gap = 60.0f;
   for (int i = 0; i < spawn_count; ++i) {
-    const float offset_x = static_cast<float>(GetRandomValue(-45, 45));
-    const float offset_y = static_cast<float>(GetRandomValue(-35, 35));
-    const Vector2 pos{std::clamp(anchor.x + offset_x, 30.0f, max_x),
-                      std::clamp(anchor.y + offset_y, 40.0f, max_y)};
+    Vector2 best_pos{std::clamp(anchor.x, 30.0f, max_x),
+                     std::clamp(anchor.y, 40.0f, max_y)};
+    float best_min_dist = -1.0f;
+
+    // 多次采样候选出生点，尽量避开场上已有敌人及同批刚刷出的敌人
+    for (int attempt = 0; attempt < 16; ++attempt) {
+      const float offset_x = static_cast<float>(GetRandomValue(-85, 85));
+      const float offset_y = static_cast<float>(GetRandomValue(-65, 65));
+      const Vector2 candidate{std::clamp(anchor.x + offset_x, 30.0f, max_x),
+                              std::clamp(anchor.y + offset_y, 40.0f, max_y)};
+      const Vector2 cand_center{candidate.x + 25.0f, candidate.y + 34.0f};
+
+      float nearest = 1e9f;
+      for (const auto &enemy : enemy_manager.enemies) {
+        if (!enemy || !enemy->is_alive()) {
+          continue;
+        }
+        nearest =
+            std::min(nearest, Vector2Distance(cand_center,
+                                              enemy->get_center_position()));
+      }
+
+      if (nearest >= min_enemy_gap) {
+        best_pos = candidate;
+        break;
+      }
+      if (nearest > best_min_dist) {
+        best_min_dist = nearest;
+        best_pos = candidate;
+      }
+    }
 
     if (GetRandomValue(1, 100) <= current_config.enemy2_chance) {
-      enemy_manager.spawn<Normal_enemy_2>(pos);
+      enemy_manager.spawn<Normal_enemy_2>(best_pos);
     } else {
-      enemy_manager.spawn<Normal_enemy_1>(pos);
+      enemy_manager.spawn<Normal_enemy_1>(best_pos);
     }
   }
 }

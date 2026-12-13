@@ -24,7 +24,7 @@ void SpellManager::add_spell(const Rectangle frame_rec, const Vector2 &position,
                              std::function<Vector2(Vector2)> update_func,
                              float rotation, bool from_player, float lifetime,
                              int damage, bool homing, int pierce,
-                             float draw_scale) {
+                             float draw_scale, float homing_turn_rate) {
   Spell new_spell;
   new_spell.frame_rec = frame_rec;
   new_spell.position = position;
@@ -35,12 +35,15 @@ void SpellManager::add_spell(const Rectangle frame_rec, const Vector2 &position,
   new_spell.lifetime = lifetime;
   new_spell.damage = damage;
   new_spell.homing = homing;
+  new_spell.homing_turn_rate =
+      homing_turn_rate >= 0.0F ? homing_turn_rate : (from_player ? 5.5F : 0.0F);
   new_spell.pierce = pierce;
   new_spell.draw_scale = draw_scale;
   spells.push_back(std::move(new_spell));
 }
 void Spell::update(
-    const std::function<std::optional<Vector2>(Vector2)> &target_finder) {
+    const std::function<std::optional<Vector2>(Vector2)> &target_finder,
+    std::optional<Vector2> player_pos) {
   const float dt = GetFrameTime();
   if (lifetime >= 0.0F) {
     lifetime -= dt;
@@ -51,13 +54,18 @@ void Spell::update(
   }
   velocity = update_func(velocity);
 
-  // 玩家魔法弹带轻微追踪：按受限角速度平滑转向最近敌人，并同步弹头朝向
-  if (from_player && homing && target_finder) {
-    if (const auto target = target_finder(position); target.has_value()) {
+  // 启用追踪的子弹：玩家弹追踪最近敌人，敌方弹追踪玩家
+  if (homing && homing_turn_rate > 0.0F) {
+    std::optional<Vector2> target;
+    if (from_player && target_finder) {
+      target = target_finder(position);
+    } else if (!from_player) {
+      target = player_pos;
+    }
+    if (target.has_value()) {
       const Vector2 desired = Vector2Subtract(*target, position);
       const float speed = Vector2Length(velocity);
       if (speed > 0.001F && Vector2LengthSqr(desired) > 1.0F) {
-        constexpr float homing_turn_rate = 5.5F; // 弧度/秒，轻微平滑追踪
         const float curr_angle = std::atan2(velocity.y, velocity.x);
         const float target_angle = std::atan2(desired.y, desired.x);
         const float diff = std::remainder(target_angle - curr_angle, 2.0F * PI);
@@ -65,7 +73,9 @@ void Spell::update(
         const float new_angle =
             curr_angle + std::clamp(diff, -max_step, max_step);
         velocity = {std::cos(new_angle) * speed, std::sin(new_angle) * speed};
-        rotation = new_angle * RAD2DEG;
+        if (from_player) {
+          rotation = new_angle * RAD2DEG;
+        }
       }
     }
   }
@@ -81,9 +91,10 @@ void Spell::draw(const Texture2D &texture) const {
   DrawTexturePro(texture, frame_rec, dest, origin, rotation, WHITE);
 }
 void SpellManager::update(
-    const std::function<std::optional<Vector2>(Vector2)> &target_finder) {
+    const std::function<std::optional<Vector2>(Vector2)> &target_finder,
+    std::optional<Vector2> player_pos) {
   for (auto &spell : spells) {
-    spell.update(target_finder);
+    spell.update(target_finder, player_pos);
   }
   std::erase_if(spells, [](const Spell &s) {
     return !s.alive || s.position.x < -50 ||
