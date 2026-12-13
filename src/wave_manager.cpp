@@ -4,24 +4,37 @@
 #include "game_font.h"
 #include "raymath.h"
 #include <algorithm>
-#include <array>
 #include <cmath>
 
 WaveManager::WaveManager(EnemyManager &em) : enemy_manager{em} {}
 
-const WaveManager::WaveConfig &WaveManager::get_wave_config(int wave_num) {
-  static constexpr std::array<WaveConfig, 5> kWaveConfigs{{
-      // duration, spawn_interval, cluster_size, enemy2_chance, max_minions,
-      // has_boss
-      {20.0f, 4.2f, 2, 0, 8, false},   // Wave 1: 热身，纯 enemy1 远程怪
-      {25.0f, 3.6f, 2, 40, 10, false}, // Wave 2: 引入 enemy2 冲撞怪（6:4）
-      {30.0f, 3.2f, 3, 50, 12, false}, // Wave 3: 刷怪加快、每批 3 只
-      {35.0f, 2.8f, 3, 60, 14, false}, // Wave 4: 高压混合波
-      {60.0f, 5.5f, 2, 45, 5, true},   // Wave 5: Boss 战 + 低频少量小怪
-  }};
-  const int idx =
-      std::clamp(wave_num - 1, 0, static_cast<int>(kWaveConfigs.size()) - 1);
-  return kWaveConfigs[static_cast<size_t>(idx)];
+WaveManager::WaveConfig WaveManager::get_wave_config(float spawn_interval,
+                                                     int cluster_size,
+                                                     int enemy2_chance,
+                                                     float duration,
+                                                     int max_minions,
+                                                     bool has_boss) {
+  return WaveConfig{
+      .duration = std::max(1.0f, duration),
+      .spawn_interval = std::max(0.5f, spawn_interval),
+      .cluster_size = std::max(1, cluster_size),
+      .enemy2_chance = std::clamp(enemy2_chance, 0, 100),
+      .max_minions = std::max(1, max_minions),
+      .has_boss = has_boss,
+  };
+}
+
+WaveManager::WaveConfig WaveManager::get_level_config(int level_num) {
+  if (level_num <= 1) {
+    // 第 1 关：56 秒，每 7 秒刷一波（共 8 波），每波 3 只小怪，35% 冲撞怪
+    return get_wave_config(/*spawn_interval=*/7.0f, /*cluster_size=*/3,
+                           /*enemy2_chance=*/35, /*duration=*/56.0f,
+                           /*max_minions=*/12, /*has_boss=*/false);
+  }
+  // 第 2 关：56 秒，每 5.6 秒刷一波（共 10 波），每波 4 只小怪，55% 冲撞怪 + Boss
+  return get_wave_config(/*spawn_interval=*/5.6f, /*cluster_size=*/4,
+                         /*enemy2_chance=*/55, /*duration=*/56.0f,
+                         /*max_minions=*/10, /*has_boss=*/true);
 }
 
 int WaveManager::count_alive_minions() const {
@@ -43,13 +56,17 @@ bool WaveManager::has_alive_boss() const {
   return false;
 }
 
-void WaveManager::start_wave(int wave_num, Vector2 player_pos) {
-  current_wave = std::clamp(wave_num, 1, total_waves);
-  current_config = get_wave_config(current_wave);
+void WaveManager::start_wave(int level_num, Vector2 player_pos) {
+  current_wave = std::clamp(level_num, 1, total_waves);
+  current_config = get_level_config(current_wave);
   wave_timer = current_config.duration;
   spawn_timer = 0.0f;
+  sub_wave = 1;
+  total_sub_waves = std::max(
+      1, static_cast<int>(std::floor(current_config.duration /
+                                     current_config.spawn_interval)));
 
-  // 开局立刻刷第一批小怪；最终波额外刷出 Boss
+  // 开局立刻刷第 1 波小怪；Boss 关同时刷出 Boss
   if (current_config.has_boss) {
     enemy_manager.spawn<BossEnemy>();
   }
@@ -64,8 +81,10 @@ void WaveManager::update(Vector2 player_pos, float dt) {
   wave_timer = std::max(0.0f, wave_timer - dt);
   spawn_timer += dt;
 
-  if (spawn_timer >= current_config.spawn_interval && wave_timer > 2.0f) {
-    spawn_timer = 0.0f;
+  if (spawn_timer >= current_config.spawn_interval &&
+      sub_wave < total_sub_waves && wave_timer > 1.0f) {
+    spawn_timer -= current_config.spawn_interval;
+    ++sub_wave;
     spawn_cluster(player_pos);
   }
 }
@@ -74,8 +93,10 @@ void WaveManager::draw() const {
   const int sec = static_cast<int>(std::ceil(std::max(0.0f, wave_timer)));
   const char *text =
       current_config.has_boss
-          ? TextFormat("BOSS WAVE   %ds", sec)
-          : TextFormat("WAVE %d / %d   %ds", current_wave, total_waves, sec);
+          ? TextFormat("LEVEL %d (BOSS)  |  WAVE %d/%d  |  %ds", current_wave,
+                       sub_wave, total_sub_waves, sec)
+          : TextFormat("LEVEL %d / %d  |  WAVE %d/%d  |  %ds", current_wave,
+                       total_waves, sub_wave, total_sub_waves, sec);
   game_font::draw_ui_centered(text, static_cast<float>(GetScreenWidth()) * 0.5f,
                               6.0f, 22.0f, sec <= 5 ? GOLD : RAYWHITE);
 }

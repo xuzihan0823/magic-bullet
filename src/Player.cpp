@@ -61,7 +61,7 @@ void Player::heal(int amount) {
   }
   hp = std::min(max_hp, hp + amount);
 }
-void Player::update(Vector2 target_pos) {
+void Player::update(std::optional<Vector2> target_pos) {
   const float dt = GetFrameTime();
   timer += dt;
   shoot_timer += dt;
@@ -79,15 +79,18 @@ void Player::update(Vector2 target_pos) {
     position.y += stats.move_speed * dt;
   }
   clamp_to_screen();
+  if (!target_pos.has_value()) {
+    return;
+  }
   const float dist_to_target =
-      Vector2Distance(get_center_position(), target_pos);
+      Vector2Distance(get_center_position(), *target_pos);
   if (shoot_timer >= stats.shoot_interval &&
       dist_to_target <= stats.shoot_range) {
     const Rectangle bullet_rec{344.0F, 253.0F, 32.0F, 20.0F};
     const Vector2 spawn_pos{position.x + PLAYER_FRAME_WIDTH / 2.0F, position.y};
 
     // 算从子弹出生点指向敌人的单位方向向量
-    const Vector2 delta = Vector2Subtract(target_pos, spawn_pos);
+    const Vector2 delta = Vector2Subtract(*target_pos, spawn_pos);
     const Vector2 dir = Vector2LengthSqr(delta) > 0.0001F
                             ? Vector2Normalize(delta)
                             : Vector2{0.0F, -1.0F}; // 化为单位方向向量

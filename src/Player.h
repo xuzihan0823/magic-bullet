@@ -1,6 +1,7 @@
 #pragma once
 #include "raylib.h"
 #include "spell_manager.h"
+#include <optional>
 
 static constexpr float PLAYER_FRAME_START_X = 16.0F;
 static constexpr float PLAYER_HIT_RADIUS = 3.0f;
@@ -18,7 +19,7 @@ public:
   Player(SpellManager &sm);
   ~Player();
   void draw() const;
-  void update(Vector2 target_pos);
+  void update(std::optional<Vector2> target_pos);
   SpellManager &spell_manager;
   PlayerStats stats{};
   float shoot_timer = 0.0f;

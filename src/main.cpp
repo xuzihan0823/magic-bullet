@@ -1,4 +1,5 @@
 #include "Player.h"
+#include "background.h"
 #include "boss_enemy.h"
 #include "enemy_manager.h"
 #include "game_font.h"
@@ -76,6 +77,7 @@ int main() {
   SetTargetFPS(60);
   SetExitKey(KEY_NULL); // 避免按 ESC 直接关窗口，方便战斗中返回菜单
   game_font::load();
+  game_bg::load();
 
   {
     AppState state = AppState::MENU;
@@ -108,7 +110,7 @@ int main() {
           waveManager = std::make_unique<WaveManager>(*enemyManager);
 
           const Vector2 player_pos = player->get_center_position();
-          waveManager->start_wave(1, player_pos);
+          waveManager->start_wave(menu.selected_level, player_pos);
 
           state = AppState::PLAYING;
         } else if (action == MenuAction::EXIT_GAME) {
@@ -116,6 +118,7 @@ int main() {
         }
       } else if (state == AppState::PLAYING) {
         if (IsKeyPressed(KEY_ESCAPE)) {
+          menu.current_page = Menu::Page::MAIN;
           state = AppState::MENU;
         } else {
           const Vector2 player_pos = player->get_center_position();
@@ -150,6 +153,7 @@ int main() {
       } else if (state == AppState::GAME_OVER) {
         if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) ||
             IsKeyPressed(KEY_ESCAPE)) {
+          menu.current_page = Menu::Page::MAIN;
           state = AppState::MENU;
         }
       }
@@ -157,6 +161,10 @@ int main() {
       // 2. 绘制画面
       BeginDrawing();
       ClearBackground({15, 18, 32, 255});
+      const float bg_dim = (state == AppState::MENU)      ? 0.15f
+                           : (state == AppState::PLAYING) ? 0.55f
+                                                          : 0.65f;
+      game_bg::draw(static_cast<float>(GetTime()), bg_dim);
 
       if (state == AppState::MENU) {
         menu.draw();
@@ -183,6 +191,7 @@ int main() {
     }
   }
 
+  game_bg::unload();
   game_font::unload();
   CloseWindow();
   return 0;

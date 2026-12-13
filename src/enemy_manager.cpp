@@ -59,8 +59,9 @@ void EnemyManager::draw() const {
 
 void EnemyManager::clear() { enemies.clear(); }
 
-Vector2 EnemyManager::get_nearest_enemy_pos(Vector2 from_pos) const {
-  Vector2 nearest_pos{from_pos.x, 0.0f};
+std::optional<Vector2>
+EnemyManager::get_nearest_enemy_pos(Vector2 from_pos) const {
+  std::optional<Vector2> nearest_pos;
   float min_dist_sq = std::numeric_limits<float>::max();
 
   for (const auto &enemy : enemies) {

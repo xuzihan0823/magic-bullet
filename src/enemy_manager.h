@@ -5,6 +5,7 @@
 #include "raylib.h"
 #include "spell_manager.h"
 #include <memory>
+#include <optional>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -40,8 +41,8 @@ public:
   void clear();
   bool empty() const { return enemies.empty(); }
 
-  // 给 Player 自机瞄准提供最近敌人坐标（无敌人时返回正上方目标点）
-  Vector2 get_nearest_enemy_pos(Vector2 from_pos) const;
+  // 给 Player 自机瞄准提供最近敌人坐标（无存活敌人时返回 std::nullopt）
+  std::optional<Vector2> get_nearest_enemy_pos(Vector2 from_pos) const;
 };
 
 #endif

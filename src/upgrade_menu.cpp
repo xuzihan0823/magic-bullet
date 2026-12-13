@@ -114,7 +114,7 @@ bool UpgradeMenu::update(Player &player) {
 void UpgradeMenu::draw(const Player &player, int cleared_wave) const {
   const float center_x = static_cast<float>(GetScreenWidth()) * 0.5f;
   const char *header =
-      TextFormat("WAVE %d CLEARED! CHOOSE AN UPGRADE", cleared_wave);
+      TextFormat("LEVEL %d CLEARED! CHOOSE AN UPGRADE", cleared_wave);
   game_font::draw_title_centered(header, center_x, 156.0f, 34.0f, GOLD);
 
   const Vector2 mouse = GetMousePosition();

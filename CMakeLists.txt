@@ -20,6 +20,8 @@ add_executable(magic_bullet
     src/wave_manager.cpp
     src/upgrade_menu.cpp
     src/menu.cpp
+    src/game_font.cpp
+    src/background.cpp
 )
 
 target_link_libraries(magic_bullet
