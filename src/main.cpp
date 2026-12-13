@@ -95,7 +95,7 @@ int main() {
   constexpr int screenHeight = 720;
 
   InitWindow(screenWidth, screenHeight, "Magic Shooting Game");
-  SetTargetFPS(60);
+  SetTargetFPS(120);
   SetExitKey(KEY_NULL); // 避免按 ESC 直接关窗口，方便战斗中返回菜单
   game_font::load();
   game_bg::load();
@@ -172,6 +172,8 @@ int main() {
             if (waveManager->has_next_wave()) {
               enemyManager->clear();
               spellManager->spells.clear();
+              player->hp = player->max_hp;
+              contact_cooldown = 0.0f;
               upgradeMenu.open();
               game_audio::play(game_audio::Sfx::Upgrade);
               state = AppState::UPGRADE;
@@ -184,6 +186,9 @@ int main() {
         }
       } else if (state == AppState::UPGRADE) {
         if (upgradeMenu.update(*player)) {
+          player->hp = player->max_hp;
+          player->shoot_timer = 0.0f;
+          contact_cooldown = 0.0f;
           game_audio::play(game_audio::Sfx::Click);
           waveManager->start_wave(waveManager->get_current_wave() + 1,
                                   player->get_center_position());
