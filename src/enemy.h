@@ -89,6 +89,10 @@ protected:
 
 private:
   float shoot_interval{1.5f};
+  float evade_distance{280.0f};
+  Vector2 wander_dir{1.0f, 0.0f};
+  float wander_duration{1.5f};
+  void pick_wander_dir();
   void update_attack();
 };
 class Normal_enemy_2 : public Enemy {

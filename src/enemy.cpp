@@ -139,11 +139,19 @@ void Enemy::fire_ring_bullets(int count, float speed, float angle_offset,
 }
 
 Normal_enemy_1::Normal_enemy_1(SpellManager &sm, Vector2 spawn_pos)
-    : Enemy(sm, spawn_pos, /*max_hp=*/6, /*move_speed=*/130.0f,
+    : Enemy(sm, spawn_pos, /*max_hp=*/5, /*move_speed=*/130.0f,
             /*hit_radius=*/14.0f, /*is_boss=*/false) {
   curr_frame_rec = {0.0F, 0.0F, ENEMY1_FRAME_WIDTH, ENEMY1_FRAME_HEIGHT};
+  pick_wander_dir();
   behavior_update_func = [this]() { update_attack(); };
 } // 远程怪
+
+void Normal_enemy_1::pick_wander_dir() {
+  const float angle = static_cast<float>(GetRandomValue(0, 359)) * DEG2RAD;
+  wander_dir = {std::cos(angle), std::sin(angle)};
+  wander_duration = static_cast<float>(GetRandomValue(12, 24)) * 0.1f;
+  move_timer = 0.0f;
+}
 
 void Normal_enemy_1::update_frame() {
   frame_timer += GetFrameTime();
@@ -156,7 +164,33 @@ void Normal_enemy_1::update_frame() {
 }
 
 void Normal_enemy_1::update_move(Vector2 player_pos, float dt) {
-  evade_from(player_pos, move_speed, dt, 20.0F, 1.0F);
+  const float dist = Vector2Distance(get_center_position(), player_pos);
+
+  // 玩家进入逃跑判定范围时主动远离，否则在全图随机游荡
+  if (dist < evade_distance) {
+    evade_from(player_pos, move_speed, dt, 20.0F, 1.0F);
+    return;
+  }
+
+  move_timer += dt;
+  if (move_timer >= wander_duration) {
+    pick_wander_dir();
+  }
+
+  const float max_x =
+      static_cast<float>(GetScreenWidth()) - get_draw_width() - 20.0F;
+  const float max_y = static_cast<float>(GetScreenHeight()) - get_draw_height();
+  velocity = Vector2Scale(wander_dir, move_speed * 0.65F);
+  position = Vector2Add(position, Vector2Scale(velocity, dt));
+
+  // 碰到边界时反向折返，避免顶墙原地不动
+  if (position.x <= 20.0F || position.x >= max_x) {
+    wander_dir.x = -wander_dir.x;
+  }
+  if (position.y <= 0.0F || position.y >= max_y) {
+    wander_dir.y = -wander_dir.y;
+  }
+  clamp_to_screen(20.0F, 1.0F);
 }
 
 void Normal_enemy_1::update_attack() {
@@ -165,12 +199,12 @@ void Normal_enemy_1::update_attack() {
     return;
   }
   behavior_timer = 0.0F;
-  // 降低弹速、延长存活时间，并附加极轻量追踪（0.65 rad/s）
-  fire_aimed_bullet(115.0F, {412.0F, 211.0F, 24.0F, 24.0F}, 8.0F, true, 0.65F);
+  // 降低弹速并延长存活时间，形成滞留封路效果（直线无追踪）
+  fire_aimed_bullet(115.0F, {412.0F, 211.0F, 24.0F, 24.0F}, 8.0F);
 }
 
 Normal_enemy_2::Normal_enemy_2(SpellManager &sm, Vector2 spawn_pos)
-    : Enemy(sm, spawn_pos, /*max_hp=*/15, /*move_speed=*/90.0f,
+    : Enemy(sm, spawn_pos, /*max_hp=*/8, /*move_speed=*/90.0f,
             /*hit_radius=*/15.0f, /*is_boss=*/false) {
   body_collision_radius = 22.0f;
   contact_damage = 5;

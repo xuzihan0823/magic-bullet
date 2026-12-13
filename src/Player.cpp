@@ -128,7 +128,7 @@ void Player::shoot_sniper(Vector2 target_pos) {
                           ? Vector2Normalize(delta)
                           : Vector2{0.0F, -1.0F};
 
-  // 高速直线穿透弹：不追踪、4 倍基础伤害、可穿透 2 个敌人
+  // 高速直线穿透弹：不追踪、1.5 倍基础伤害、可穿透 2 个敌人
   const Vector2 velocity = Vector2Scale(dir, 1200.0F);
   const float rotation = std::atan2(dir.y, dir.x) * RAD2DEG;
   auto update_func = [](Vector2 v) { return v; };
