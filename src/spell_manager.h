@@ -20,6 +20,7 @@ struct Spell // 飞行子弹
   float homing_turn_rate{0.0F}; // 追踪角速度（弧度/秒）
   int pierce{0};                // 剩余穿透次数（0 表示命中即消失）
   float draw_scale{1.0F};
+  bool persist_offscreen{false}; // true 时飞出屏幕边界也不自动清除（如 Boss 旋转弹幕）
   std::vector<const void *> hit_targets;
   std::function<Vector2(Vector2)> update_func;
 
@@ -42,6 +43,7 @@ struct SpellManager {
                  std::function<Vector2(Vector2)>, float rotation = 0.0F,
                  bool from_player = false, float lifetime = -1.0F,
                  int damage = 0, bool homing = true, int pierce = 0,
-                 float draw_scale = 1.0F, float homing_turn_rate = -1.0F);
+                 float draw_scale = 1.0F, float homing_turn_rate = -1.0F,
+                 bool persist_offscreen = false);
 };
 #endif

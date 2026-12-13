@@ -13,6 +13,7 @@ public:
     int enemy2_chance; // 0~100
     int max_minions;
     bool has_boss;
+    int spawn_zone_count; // 每次刷新同时挑选的刷新区域个数
   };
 
   explicit WaveManager(EnemyManager &em);
@@ -20,7 +21,8 @@ public:
   static WaveConfig get_wave_config(float spawn_interval, int cluster_size,
                                     int enemy2_chance, float duration = 56.0f,
                                     int max_minions = 12,
-                                    bool has_boss = false);
+                                    bool has_boss = false,
+                                    int spawn_zone_count = 2);
 
   void start_wave(int level_num, Vector2 player_pos);
   void update(Vector2 player_pos, float dt);
@@ -39,7 +41,7 @@ private:
   int sub_wave{0};     // 当前关卡内已刷出的波次计数
   float wave_timer{0.0f};
   float spawn_timer{0.0f};
-  WaveConfig current_config{56.0f, 7.0f, 3, 35, 12, false};
+  WaveConfig current_config{56.0f, 7.0f, 3, 35, 12, false, 2};
 
   static WaveConfig get_level_config(int level_num);
   int count_alive_minions() const;

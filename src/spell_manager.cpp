@@ -24,7 +24,8 @@ void SpellManager::add_spell(const Rectangle frame_rec, const Vector2 &position,
                              std::function<Vector2(Vector2)> update_func,
                              float rotation, bool from_player, float lifetime,
                              int damage, bool homing, int pierce,
-                             float draw_scale, float homing_turn_rate) {
+                             float draw_scale, float homing_turn_rate,
+                             bool persist_offscreen) {
   Spell new_spell;
   new_spell.frame_rec = frame_rec;
   new_spell.position = position;
@@ -39,6 +40,7 @@ void SpellManager::add_spell(const Rectangle frame_rec, const Vector2 &position,
       homing_turn_rate >= 0.0F ? homing_turn_rate : (from_player ? 5.5F : 0.0F);
   new_spell.pierce = pierce;
   new_spell.draw_scale = draw_scale;
+  new_spell.persist_offscreen = persist_offscreen;
   spells.push_back(std::move(new_spell));
 }
 void Spell::update(
@@ -97,8 +99,13 @@ void SpellManager::update(
     spell.update(target_finder, player_pos);
   }
   std::erase_if(spells, [](const Spell &s) {
-    return !s.alive || s.position.x < -50 ||
-           s.position.x > GetScreenWidth() + 50 || s.position.y < -50 ||
-           s.position.y > GetScreenHeight() + 50;
+    if (!s.alive) {
+      return true;
+    }
+    if (s.persist_offscreen) {
+      return false;
+    }
+    return s.position.x < -50 || s.position.x > GetScreenWidth() + 50 ||
+           s.position.y < -50 || s.position.y > GetScreenHeight() + 50;
   }); // 对弹药的清除处理
 }

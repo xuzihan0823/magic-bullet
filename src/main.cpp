@@ -41,6 +41,8 @@ static void handle_collisions(SpellManager &sm, Player &player,
           enemy->take_damage(dmg);
           if (!enemy->is_alive()) {
             game_audio::play(game_audio::Sfx::EnemyKill);
+          } else {
+            game_audio::play(game_audio::Sfx::EnemyHit);
           }
           if (spell.pierce > 0) {
             --spell.pierce;

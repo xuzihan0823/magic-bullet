@@ -1,17 +1,19 @@
 #include "wave_manager.h"
+#include "audio.h"
 #include "boss_enemy.h"
 #include "enemy.h"
 #include "game_font.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 WaveManager::WaveManager(EnemyManager &em) : enemy_manager{em} {}
 
 WaveManager::WaveConfig
 WaveManager::get_wave_config(float spawn_interval, int cluster_size,
                              int enemy2_chance, float duration, int max_minions,
-                             bool has_boss) {
+                             bool has_boss, int spawn_zone_count) {
   return WaveConfig{
       .duration = std::max(1.0f, duration),
       .spawn_interval = std::max(0.5f, spawn_interval),
@@ -19,21 +21,21 @@ WaveManager::get_wave_config(float spawn_interval, int cluster_size,
       .enemy2_chance = std::clamp(enemy2_chance, 0, 100),
       .max_minions = std::max(1, max_minions),
       .has_boss = has_boss,
+      .spawn_zone_count = std::max(1, spawn_zone_count),
   };
 }
 
 WaveManager::WaveConfig WaveManager::get_level_config(int level_num) {
   if (level_num <= 1) {
-    // 第 1 关：56 秒，每 7 秒刷一波（共 8 波），每波 3 只小怪，35% 冲撞怪
-    return get_wave_config(/*spawn_interval=*/6.5f, /*cluster_size=*/4,
+    return get_wave_config(/*spawn_interval=*/6.5f, /*cluster_size=*/8,
                            /*enemy2_chance=*/35, /*duration=*/56.0f,
-                           /*max_minions=*/10000, /*has_boss=*/false);
+                           /*max_minions=*/10000, /*has_boss=*/false,
+                           /*spawn_zone_count=*/3);
   }
-  // 第 2 关：56 秒，每 5.6 秒刷一波（共 10 波），每波 4 只小怪，55% 冲撞怪 +
-  // Boss
-  return get_wave_config(/*spawn_interval=*/5.6f, /*cluster_size=*/7,
+  return get_wave_config(/*spawn_interval=*/5.6f, /*cluster_size=*/9,
                          /*enemy2_chance=*/55, /*duration=*/90.0f,
-                         /*max_minions=*/10000, /*has_boss=*/true);
+                         /*max_minions=*/10000, /*has_boss=*/true,
+                         /*spawn_zone_count=*/4);
 }
 
 int WaveManager::count_alive_minions() const {
@@ -84,6 +86,7 @@ void WaveManager::update(Vector2 player_pos, float dt) {
     spawn_timer -= current_config.spawn_interval;
     ++sub_wave;
     spawn_cluster(player_pos);
+    game_audio::play(game_audio::Sfx::WaveSpawn);
   }
 }
 
@@ -146,17 +149,22 @@ void WaveManager::spawn_cluster(Vector2 player_pos) {
   const int spawn_count =
       std::min(current_config.cluster_size, remaining_slots);
 
-  // 同波次在全图多个不同位置同时刷怪：每只怪独立采样远离玩家且彼此分散的出生点
+  // 1. 先挑选 spawn_zone_count 个彼此分散、且远离玩家的刷新区域锚点
   const float min_x = 40.0f;
   const float max_x = static_cast<float>(GetScreenWidth()) - 100.0f;
   const float min_y = 40.0f;
-  const float max_y = static_cast<float>(GetScreenHeight()) * 0.82f;
-  constexpr float min_player_dist = 260.0f;
-  constexpr float min_enemy_gap = 120.0f;
+  const float max_y = static_cast<float>(GetScreenHeight()) * 0.92f;
+  constexpr float min_player_dist = 160.0f;
+  constexpr float min_zone_gap = 250.0f;
+  constexpr float min_enemy_gap = 60.0f;
 
-  for (int i = 0; i < spawn_count; ++i) {
-    Vector2 best_pos = pick_spawn_anchor(player_pos);
-    float best_score = -1.0f;
+  const int zone_count = std::min(current_config.spawn_zone_count, spawn_count);
+  std::vector<Vector2> zones;
+  zones.reserve(static_cast<size_t>(zone_count));
+
+  for (int z = 0; z < zone_count; ++z) {
+    Vector2 best_zone = pick_spawn_anchor(player_pos);
+    float best_zone_gap = -1.0f;
 
     for (int attempt = 0; attempt < 24; ++attempt) {
       const Vector2 candidate{
@@ -165,10 +173,41 @@ void WaveManager::spawn_cluster(Vector2 player_pos) {
           static_cast<float>(GetRandomValue(static_cast<int>(min_y),
                                             static_cast<int>(max_y)))};
       const Vector2 cand_center{candidate.x + 25.0f, candidate.y + 34.0f};
-      const float player_dist = Vector2Distance(cand_center, player_pos);
-      if (player_dist < min_player_dist) {
+      if (Vector2Distance(cand_center, player_pos) < min_player_dist) {
         continue;
       }
+
+      float nearest_zone = 1e9f;
+      for (const Vector2 &existing : zones) {
+        nearest_zone =
+            std::min(nearest_zone, Vector2Distance(candidate, existing));
+      }
+      if (nearest_zone >= min_zone_gap) {
+        best_zone = candidate;
+        break;
+      }
+      if (nearest_zone > best_zone_gap) {
+        best_zone_gap = nearest_zone;
+        best_zone = candidate;
+      }
+    }
+    zones.push_back(best_zone);
+  }
+
+  // 2. 将本波小怪均匀分配到各个刷新区域内，同时避免互相重叠
+  for (int i = 0; i < spawn_count; ++i) {
+    const Vector2 zone_anchor = zones[static_cast<size_t>(i) % zones.size()];
+    Vector2 best_pos{std::clamp(zone_anchor.x, min_x, max_x),
+                     std::clamp(zone_anchor.y, min_y, max_y)};
+    float best_min_dist = -1.0f;
+
+    for (int attempt = 0; attempt < 16; ++attempt) {
+      const float offset_x = static_cast<float>(GetRandomValue(-70, 70));
+      const float offset_y = static_cast<float>(GetRandomValue(-55, 55));
+      const Vector2 candidate{
+          std::clamp(zone_anchor.x + offset_x, min_x, max_x),
+          std::clamp(zone_anchor.y + offset_y, min_y, max_y)};
+      const Vector2 cand_center{candidate.x + 25.0f, candidate.y + 34.0f};
 
       float nearest_enemy = 1e9f;
       for (const auto &enemy : enemy_manager.enemies) {
@@ -184,8 +223,8 @@ void WaveManager::spawn_cluster(Vector2 player_pos) {
         best_pos = candidate;
         break;
       }
-      if (nearest_enemy > best_score) {
-        best_score = nearest_enemy;
+      if (nearest_enemy > best_min_dist) {
+        best_min_dist = nearest_enemy;
         best_pos = candidate;
       }
     }

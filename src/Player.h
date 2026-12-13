@@ -10,7 +10,7 @@ static constexpr float PLAYER_SHOOT_SPECTRUM =
 
 struct PlayerStats {
   float move_speed{200.0f};
-  float shoot_interval{0.15f};
+  float shoot_interval{0.45f};
   float shoot_range{PLAYER_SHOOT_SPECTRUM};
   int damage{4};
 };

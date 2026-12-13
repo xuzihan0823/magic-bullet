@@ -127,7 +127,8 @@ void BossEnemy::cast_spell1() {
       };
 
       spell_manager.add_spell(line_frame_rec, spawn_pos, init_velocity,
-                              orbit_update_func, 0.0F, false, -1.0F);
+                              orbit_update_func, 0.0F, false, -1.0F, 0, false,
+                              0, 1.0F, 0.0F, /*persist_offscreen=*/true);
     }
     spell1_step = 1;
     behavior_timer = ring_interval; // 立即触发第一波环形弹幕

@@ -38,6 +38,32 @@ Sound make_tone(float start_hz, float end_hz, float seconds, float volume,
   return sound;
 }
 
+Sound make_magic_shoot(float volume) {
+  constexpr unsigned rate = 24000;
+  constexpr float seconds = 0.085f;
+  const unsigned count = static_cast<unsigned>(seconds * rate);
+  std::vector<short> pcm(count);
+  float phase1 = 0.0f;
+  float phase2 = 0.0f;
+  for (unsigned i = 0; i < count; ++i) {
+    const float u = static_cast<float>(i) / static_cast<float>(count);
+    // 轻快柔和的魔法晶莹音：高频轻微上扬再回落 + 泛音闪烁，不刺耳
+    const float f1 = 980.0f * std::pow(0.62f, u);
+    const float f2 = 1480.0f * std::pow(0.75f, u);
+    phase1 += f1 * 2.0f * PI / rate;
+    phase2 += f2 * 2.0f * PI / rate;
+    const float env =
+        std::min(1.0f, u * 60.0f) * std::exp(-5.5f * u) * (1.0f - u);
+    const float wave = 0.65f * std::sin(phase1) + 0.35f * std::sin(phase2);
+    pcm[i] = static_cast<short>(26000.0f * env * wave);
+  }
+  Sound sound = LoadSoundFromWave(Wave{count, rate, 16, 1, pcm.data()});
+  if (sound.frameCount > 0) {
+    SetSoundVolume(sound, volume);
+  }
+  return sound;
+}
+
 void set_sfx(Sfx id, float start_hz, float end_hz, float length, float volume,
              float decay = 3.5f) {
   g_sfx[static_cast<size_t>(id)] =
@@ -70,16 +96,17 @@ void load() {
   }
 
   set_sfx(Sfx::Click, 740.0f, 880.0f, 0.14f, 0.16f);
-  if (!load_recorded_sfx(Sfx::Shoot, "assets/sfx/shoot.wav", 0.12f)) {
-    set_sfx(Sfx::Shoot, 730.0f, 245.0f, 0.075f, 0.05f);
-  }
+  // 魔法普通弹：使用柔和晶莹的魔法合成音，连射更悦耳
+  g_sfx[static_cast<size_t>(Sfx::Shoot)] = make_magic_shoot(0.085f);
   if (!load_recorded_sfx(Sfx::Sniper, "assets/sfx/sniper.wav", 0.35f)) {
     set_sfx(Sfx::Sniper, 1180.0f, 320.0f, 0.22f, 0.16f, 2.8f);
   }
-  set_sfx(Sfx::EnemyKill, 240.0f, 54.0f, 0.11f, 0.12f);
+  set_sfx(Sfx::EnemyHit, 620.0f, 340.0f, 0.045f, 0.07f, 6.0f);
+  set_sfx(Sfx::EnemyKill, 320.0f, 90.0f, 0.12f, 0.14f, 3.8f);
   if (!load_recorded_sfx(Sfx::PlayerHit, "assets/sfx/player_hit.wav", 0.36f)) {
     set_sfx(Sfx::PlayerHit, 175.0f, 40.0f, 0.35f, 0.32f);
   }
+  set_sfx(Sfx::WaveSpawn, 220.0f, 330.0f, 0.26f, 0.11f, 2.5f);
   set_sfx(Sfx::Upgrade, 587.0f, 1175.0f, 0.28f, 0.16f);
   set_sfx(Sfx::Win, 587.0f, 1175.0f, 0.80f, 0.18f);
   set_sfx(Sfx::Lose, 330.0f, 82.0f, 1.10f, 0.24f);
@@ -111,10 +138,18 @@ void play(Sfx sfx) {
   if (!g_ready || g_muted) {
     return;
   }
-  const Sound &s = g_sfx[static_cast<size_t>(sfx)];
-  if (s.frameCount > 0) {
-    PlaySound(s);
+  Sound &s = g_sfx[static_cast<size_t>(sfx)];
+  if (s.frameCount == 0) {
+    return;
   }
+  // 高频触发的射击/受击/击杀音效加入轻微随机音高，避免连发机械单调
+  if (sfx == Sfx::Shoot || sfx == Sfx::EnemyHit || sfx == Sfx::EnemyKill) {
+    const float pitch = 0.92f + static_cast<float>(GetRandomValue(0, 16)) * 0.01f;
+    SetSoundPitch(s, pitch);
+  } else {
+    SetSoundPitch(s, 1.0f);
+  }
+  PlaySound(s);
 }
 
 void update_bgm(float dt, bool in_battle, bool boss_wave) {
