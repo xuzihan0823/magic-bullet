@@ -60,9 +60,9 @@ void Enemy::evade_from(Vector2 player_pos, float speed, float dt,
       dist > 0.001F ? Vector2Scale(away, 1.0F / dist) : Vector2{0.0F, -1.0F};
 
   // 1. 切向绕行分量：优先朝向活动区域中央一侧滑步，避免被逼进角落死锁
-  const Vector2 arena_center{
-      static_cast<float>(GetScreenWidth()) * 0.5F,
-      static_cast<float>(GetScreenHeight()) * (max_y_ratio * 0.5F)};
+  const Vector2 arena_center{static_cast<float>(GetScreenWidth()) * 0.5F,
+                             static_cast<float>(GetScreenHeight()) *
+                                 (max_y_ratio * 0.5F)};
   const Vector2 to_arena = Vector2Subtract(arena_center, center);
   const Vector2 perp_ccw{-away_dir.y, away_dir.x};
   const Vector2 perp_cw{away_dir.y, -away_dir.x};
@@ -136,11 +136,11 @@ void Enemy::fire_ring_bullets(int count, float speed, float angle_offset,
 }
 
 Normal_enemy_1::Normal_enemy_1(SpellManager &sm, Vector2 spawn_pos)
-    : Enemy(sm, spawn_pos, /*max_hp=*/30, /*move_speed=*/110.0f,
+    : Enemy(sm, spawn_pos, /*max_hp=*/6, /*move_speed=*/130.0f,
             /*hit_radius=*/14.0f, /*is_boss=*/false) {
   curr_frame_rec = {0.0F, 0.0F, ENEMY1_FRAME_WIDTH, ENEMY1_FRAME_HEIGHT};
   behavior_update_func = [this]() { update_attack(); };
-}
+} // 远程怪
 
 void Normal_enemy_1::update_frame() {
   frame_timer += GetFrameTime();
@@ -166,7 +166,7 @@ void Normal_enemy_1::update_attack() {
 }
 
 Normal_enemy_2::Normal_enemy_2(SpellManager &sm, Vector2 spawn_pos)
-    : Enemy(sm, spawn_pos, /*max_hp=*/45, /*move_speed=*/90.0f,
+    : Enemy(sm, spawn_pos, /*max_hp=*/15, /*move_speed=*/90.0f,
             /*hit_radius=*/15.0f, /*is_boss=*/false) {
   body_collision_radius = 22.0f;
   contact_damage = 5;
@@ -187,7 +187,7 @@ void Normal_enemy_2::update_frame() {
     curr_frame_rec.x = static_cast<float>(frame) * ENEMY2_FRAME_WIDTH;
     frame_timer = 0.0F;
   }
-}
+} // 冲锋怪
 
 void Normal_enemy_2::update_move(Vector2 player_pos, float dt) {
   const Vector2 center = get_center_position();

@@ -8,12 +8,10 @@
 
 WaveManager::WaveManager(EnemyManager &em) : enemy_manager{em} {}
 
-WaveManager::WaveConfig WaveManager::get_wave_config(float spawn_interval,
-                                                     int cluster_size,
-                                                     int enemy2_chance,
-                                                     float duration,
-                                                     int max_minions,
-                                                     bool has_boss) {
+WaveManager::WaveConfig
+WaveManager::get_wave_config(float spawn_interval, int cluster_size,
+                             int enemy2_chance, float duration, int max_minions,
+                             bool has_boss) {
   return WaveConfig{
       .duration = std::max(1.0f, duration),
       .spawn_interval = std::max(0.5f, spawn_interval),
@@ -27,14 +25,15 @@ WaveManager::WaveConfig WaveManager::get_wave_config(float spawn_interval,
 WaveManager::WaveConfig WaveManager::get_level_config(int level_num) {
   if (level_num <= 1) {
     // 第 1 关：56 秒，每 7 秒刷一波（共 8 波），每波 3 只小怪，35% 冲撞怪
-    return get_wave_config(/*spawn_interval=*/7.0f, /*cluster_size=*/3,
+    return get_wave_config(/*spawn_interval=*/2.0f, /*cluster_size=*/8,
                            /*enemy2_chance=*/35, /*duration=*/56.0f,
-                           /*max_minions=*/12, /*has_boss=*/false);
+                           /*max_minions=*/10000, /*has_boss=*/false);
   }
-  // 第 2 关：56 秒，每 5.6 秒刷一波（共 10 波），每波 4 只小怪，55% 冲撞怪 + Boss
-  return get_wave_config(/*spawn_interval=*/5.6f, /*cluster_size=*/4,
-                         /*enemy2_chance=*/55, /*duration=*/56.0f,
-                         /*max_minions=*/10, /*has_boss=*/true);
+  // 第 2 关：56 秒，每 5.6 秒刷一波（共 10 波），每波 4 只小怪，55% 冲撞怪 +
+  // Boss
+  return get_wave_config(/*spawn_interval=*/5.6f, /*cluster_size=*/10,
+                         /*enemy2_chance=*/55, /*duration=*/90.0f,
+                         /*max_minions=*/10000, /*has_boss=*/true);
 }
 
 int WaveManager::count_alive_minions() const {
@@ -47,24 +46,12 @@ int WaveManager::count_alive_minions() const {
   return count;
 }
 
-bool WaveManager::has_alive_boss() const {
-  for (const auto &enemy : enemy_manager.enemies) {
-    if (enemy && enemy->is_alive() && enemy->is_boss) {
-      return true;
-    }
-  }
-  return false;
-}
-
 void WaveManager::start_wave(int level_num, Vector2 player_pos) {
   current_wave = std::clamp(level_num, 1, total_waves);
   current_config = get_level_config(current_wave);
   wave_timer = current_config.duration;
   spawn_timer = 0.0f;
   sub_wave = 1;
-  total_sub_waves = std::max(
-      1, static_cast<int>(std::floor(current_config.duration /
-                                     current_config.spawn_interval)));
 
   // 开局立刻刷第 1 波小怪；Boss 关同时刷出 Boss
   if (current_config.has_boss) {
@@ -79,10 +66,12 @@ void WaveManager::update(Vector2 player_pos, float dt) {
   }
 
   wave_timer = std::max(0.0f, wave_timer - dt);
-  spawn_timer += dt;
+  if (wave_timer <= 0.0f) {
+    return;
+  }
 
-  if (spawn_timer >= current_config.spawn_interval &&
-      sub_wave < total_sub_waves && wave_timer > 1.0f) {
+  spawn_timer += dt;
+  while (spawn_timer >= current_config.spawn_interval) {
     spawn_timer -= current_config.spawn_interval;
     ++sub_wave;
     spawn_cluster(player_pos);
@@ -91,22 +80,16 @@ void WaveManager::update(Vector2 player_pos, float dt) {
 
 void WaveManager::draw() const {
   const int sec = static_cast<int>(std::ceil(std::max(0.0f, wave_timer)));
-  const char *text =
-      current_config.has_boss
-          ? TextFormat("LEVEL %d (BOSS)  |  WAVE %d/%d  |  %ds", current_wave,
-                       sub_wave, total_sub_waves, sec)
-          : TextFormat("LEVEL %d / %d  |  WAVE %d/%d  |  %ds", current_wave,
-                       total_waves, sub_wave, total_sub_waves, sec);
+  const char *text = current_config.has_boss
+                         ? TextFormat("LEVEL %d (BOSS)  |  WAVE %d  |  %ds",
+                                      current_wave, sub_wave, sec)
+                         : TextFormat("LEVEL %d / %d  |  WAVE %d  |  %ds",
+                                      current_wave, total_waves, sub_wave, sec);
   game_font::draw_ui_centered(text, static_cast<float>(GetScreenWidth()) * 0.5f,
                               6.0f, 22.0f, sec <= 5 ? GOLD : RAYWHITE);
 }
 
-bool WaveManager::is_wave_finished() const {
-  if (current_config.has_boss && !has_alive_boss()) {
-    return true;
-  }
-  return wave_timer <= 0.0f;
-}
+bool WaveManager::is_wave_finished() const { return wave_timer <= 0.0f; }
 
 Vector2 WaveManager::pick_spawn_anchor(Vector2 player_pos, float min_distance,
                                        float margin_x, float max_y_ratio,

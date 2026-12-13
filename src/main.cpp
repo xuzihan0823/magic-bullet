@@ -8,6 +8,7 @@
 #include "spell_manager.h"
 #include "upgrade_menu.h"
 #include "wave_manager.h"
+#include <algorithm>
 #include <memory>
 
 enum class AppState { MENU, PLAYING, UPGRADE, GAME_OVER };
@@ -21,19 +22,29 @@ static void handle_collisions(SpellManager &sm, Player &player,
       continue;
     }
 
-    const float spell_radius = spell.frame_rec.width * 0.4f;
+    const float spell_radius = std::min(spell.frame_rec.width * 0.4f, 14.0f);
 
     if (spell.from_player) {
       for (auto &enemy : em.enemies) {
         if (!enemy || !enemy->is_alive()) {
           continue;
         }
+        if (std::find(spell.hit_targets.begin(), spell.hit_targets.end(),
+                      enemy.get()) != spell.hit_targets.end()) {
+          continue;
+        }
         if (CheckCollisionCircles(spell.position, spell_radius,
                                   enemy->get_center_position(),
                                   enemy->get_hit_radius())) {
-          enemy->take_damage(player.stats.damage);
-          spell.alive = false;
-          break;
+          const int dmg = spell.damage > 0 ? spell.damage : player.stats.damage;
+          enemy->take_damage(dmg);
+          if (spell.pierce > 0) {
+            --spell.pierce;
+            spell.hit_targets.push_back(enemy.get());
+          } else {
+            spell.alive = false;
+            break;
+          }
         }
       }
     } else {
@@ -110,7 +121,7 @@ int main() {
           waveManager = std::make_unique<WaveManager>(*enemyManager);
 
           const Vector2 player_pos = player->get_center_position();
-          waveManager->start_wave(menu.selected_level, player_pos);
+          waveManager->start_wave(1, player_pos);
 
           state = AppState::PLAYING;
         } else if (action == MenuAction::EXIT_GAME) {
@@ -118,14 +129,15 @@ int main() {
         }
       } else if (state == AppState::PLAYING) {
         if (IsKeyPressed(KEY_ESCAPE)) {
-          menu.current_page = Menu::Page::MAIN;
           state = AppState::MENU;
         } else {
           const Vector2 player_pos = player->get_center_position();
           waveManager->update(player_pos, GetFrameTime());
           player->update(enemyManager->get_nearest_enemy_pos(player_pos));
           enemyManager->update(player_pos);
-          spellManager->update();
+          spellManager->update([&enemyManager](Vector2 from_pos) {
+            return enemyManager->get_nearest_enemy_pos(from_pos);
+          });
           handle_collisions(*spellManager, *player, *enemyManager,
                             contact_cooldown);
 
@@ -153,7 +165,6 @@ int main() {
       } else if (state == AppState::GAME_OVER) {
         if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) ||
             IsKeyPressed(KEY_ESCAPE)) {
-          menu.current_page = Menu::Page::MAIN;
           state = AppState::MENU;
         }
       }

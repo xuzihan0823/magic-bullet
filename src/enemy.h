@@ -102,10 +102,10 @@ private:
 
   State state{State::APPROACH};
   Vector2 dash_dir{0.0f, 1.0f};
-  float dash_trigger_distance{240.0f};
-  float dash_speed{280.0f};
-  float dash_duration{0.85f};
-  float dash_cooldown{0.8f};
-  float shoot_interval{1.2f}; // enemy2的发射间隔
+  float dash_trigger_distance{200.0f};
+  float dash_speed{320.0f};
+  float dash_duration{1.0f};
+  float dash_cooldown{0.60f};
+  float shoot_interval{1.8f}; // enemy2的发射间隔
   void update_attack();
 };

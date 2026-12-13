@@ -5,13 +5,14 @@
 
 static constexpr float PLAYER_FRAME_START_X = 16.0F;
 static constexpr float PLAYER_HIT_RADIUS = 3.0f;
-static constexpr float PLAYER_SHOOT_SPECTRUM = 420.0f; // 自动射击范围半径（像素）
+static constexpr float PLAYER_SHOOT_SPECTRUM =
+    420.0f; // 自动射击范围半径（像素）
 
 struct PlayerStats {
   float move_speed{200.0f};
   float shoot_interval{0.15f};
   float shoot_range{PLAYER_SHOOT_SPECTRUM};
-  int damage{1};
+  int damage{4};
 };
 class Player {
 public:
@@ -36,6 +37,10 @@ public:
 private:
   void update_frame();
   void clamp_to_screen();
+  void shoot(Vector2 target_pos);
+  void shoot_sniper(Vector2 target_pos);
+  float sniper_timer = 0.0f;
+  float sniper_interval = 2.5f;
   static constexpr float PLAYER_FRAME_WIDTH = 32.0f;
   static constexpr float PLAYER_FRAME_HEIGHT = 48.0f;
 

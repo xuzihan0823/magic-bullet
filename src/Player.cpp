@@ -15,8 +15,6 @@ Player::~Player() {
   UnloadTexture(texture); // 析构函数，当player对象销毁将显存的贴图毁掉
 }
 void Player::draw() const {
-  DrawCircleLinesV(get_center_position(), stats.shoot_range,
-                   Fade(SKYBLUE, 0.25f));
   DrawTextureRec(texture, curr_frame_rec, position, WHITE);
   draw_hp();
 }
@@ -65,6 +63,7 @@ void Player::update(std::optional<Vector2> target_pos) {
   const float dt = GetFrameTime();
   timer += dt;
   shoot_timer += dt;
+  sniper_timer += dt;
   update_frame();
   if (IsKeyDown(KEY_LEFT)) {
     position.x -= stats.move_speed * dt;
@@ -86,26 +85,55 @@ void Player::update(std::optional<Vector2> target_pos) {
       Vector2Distance(get_center_position(), *target_pos);
   if (shoot_timer >= stats.shoot_interval &&
       dist_to_target <= stats.shoot_range) {
-    const Rectangle bullet_rec{344.0F, 253.0F, 32.0F, 20.0F};
-    const Vector2 spawn_pos{position.x + PLAYER_FRAME_WIDTH / 2.0F, position.y};
-
-    // 算从子弹出生点指向敌人的单位方向向量
-    const Vector2 delta = Vector2Subtract(*target_pos, spawn_pos);
-    const Vector2 dir = Vector2LengthSqr(delta) > 0.0001F
-                            ? Vector2Normalize(delta)
-                            : Vector2{0.0F, -1.0F}; // 化为单位方向向量
-
-    // 速度 = 方向 * 速率
-    const Vector2 velocity = Vector2Scale(dir, 500.0F);
-
-    // 原图弹头向右，用atan算出朝向目标的角度
-    const float rotation = std::atan2(dir.y, dir.x) * RAD2DEG;
-
-    auto update_func = [](Vector2 v) { return v; };
-    spell_manager.add_spell(bullet_rec, spawn_pos, velocity, update_func,
-                            rotation, true);
+    shoot(*target_pos);
     shoot_timer = 0.0f;
   }
+  if (sniper_timer >= sniper_interval &&
+      dist_to_target <= stats.shoot_range * 1.35f) {
+    shoot_sniper(*target_pos);
+    sniper_timer = 0.0f;
+  }
+}
+
+void Player::shoot(Vector2 target_pos) {
+  const Rectangle bullet_rec{344.0F, 253.0F, 32.0F, 20.0F};
+  const Vector2 spawn_pos{position.x + PLAYER_FRAME_WIDTH / 2.0F, position.y};
+
+  // 算从子弹出生点指向敌人的单位方向向量
+  const Vector2 delta = Vector2Subtract(target_pos, spawn_pos);
+  const Vector2 dir = Vector2LengthSqr(delta) > 0.0001F
+                          ? Vector2Normalize(delta)
+                          : Vector2{0.0F, -1.0F}; // 化为单位方向向量
+
+  // 速度 = 方向 * 速率
+  const Vector2 velocity = Vector2Scale(dir, 500.0F);
+
+  // 原图弹头向右，用 atan 算出朝向目标的角度
+  const float rotation = std::atan2(dir.y, dir.x) * RAD2DEG;
+
+  auto update_func = [](Vector2 v) { return v; };
+  spell_manager.add_spell(bullet_rec, spawn_pos, velocity, update_func,
+                          rotation, true);
+}
+
+void Player::shoot_sniper(Vector2 target_pos) {
+  // 从 character_and_spell.png 裁出的红橙色细长狙击魔法弹
+  const Rectangle sniper_rec{84.0F, 193.0F, 56.0F, 6.0F};
+  const Vector2 spawn_pos = get_center_position();
+
+  const Vector2 delta = Vector2Subtract(target_pos, spawn_pos);
+  const Vector2 dir = Vector2LengthSqr(delta) > 0.0001F
+                          ? Vector2Normalize(delta)
+                          : Vector2{0.0F, -1.0F};
+
+  // 高速直线穿透弹：不追踪、4 倍基础伤害、可穿透 2 个敌人
+  const Vector2 velocity = Vector2Scale(dir, 1100.0F);
+  const float rotation = std::atan2(dir.y, dir.x) * RAD2DEG;
+  auto update_func = [](Vector2 v) { return v; };
+  spell_manager.add_spell(sniper_rec, spawn_pos, velocity, update_func,
+                          rotation, /*from_player=*/true, /*lifetime=*/-1.0F,
+                          /*damage=*/stats.damage * 4, /*homing=*/false,
+                          /*pierce=*/2, /*draw_scale=*/1.3F);
 }
 
 void Player::clamp_to_screen() {
