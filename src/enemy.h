@@ -88,7 +88,7 @@ protected:
   void update_frame() override;
 
 private:
-  float shoot_interval{1.5f};
+  float shoot_interval{1.0f};
   float evade_distance{280.0f};
   Vector2 wander_dir{1.0f, 0.0f};
   float wander_duration{1.5f};

@@ -27,12 +27,12 @@ WaveManager::get_wave_config(float spawn_interval, int cluster_size,
 
 WaveManager::WaveConfig WaveManager::get_level_config(int level_num) {
   if (level_num <= 1) {
-    return get_wave_config(/*spawn_interval=*/6.5f, /*cluster_size=*/8,
+    return get_wave_config(/*spawn_interval=*/6.5f, /*cluster_size=*/10,
                            /*enemy2_chance=*/35, /*duration=*/56.0f,
                            /*max_minions=*/10000, /*has_boss=*/false,
                            /*spawn_zone_count=*/3);
   }
-  return get_wave_config(/*spawn_interval=*/5.6f, /*cluster_size=*/9,
+  return get_wave_config(/*spawn_interval=*/8.0f, /*cluster_size=*/6,
                          /*enemy2_chance=*/55, /*duration=*/90.0f,
                          /*max_minions=*/10000, /*has_boss=*/true,
                          /*spawn_zone_count=*/4);
@@ -154,7 +154,7 @@ void WaveManager::spawn_cluster(Vector2 player_pos) {
   const float max_x = static_cast<float>(GetScreenWidth()) - 100.0f;
   const float min_y = 40.0f;
   const float max_y = static_cast<float>(GetScreenHeight()) * 0.92f;
-  constexpr float min_player_dist = 160.0f;
+  constexpr float min_player_dist = 200.0f;
   constexpr float min_zone_gap = 250.0f;
   constexpr float min_enemy_gap = 60.0f;
 

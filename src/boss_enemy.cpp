@@ -92,10 +92,11 @@ void BossEnemy::cast_spell1() {
 
   // 1. 首次调用生成围绕 Boss 持续旋转的线性弹幕（常驻存在，无冷却）
   if (spell1_step == 0) {
-    constexpr int line_count = 12;
-    constexpr float start_radius = 45.0F;
-    constexpr float radius_step = 35.0F;
-    constexpr float angular_speed = 8.0F; // 旋转角速度（弧度/秒）
+    constexpr int line_count = 7;
+    constexpr float start_radius = 55.0F;
+    constexpr float radius_step =
+        60.0F; // 相邻弹幕中心距 72px（净空约 48px，足够玩家穿过并留容错）
+    constexpr float angular_speed = 2.0F; // 旋转角速度（弧度/秒）
     const float base_angle = spell1_radian_degree;
     const Vector2 radial_dir{std::cos(base_angle), std::sin(base_angle)};
     const Vector2 tangent_dir{-radial_dir.y, radial_dir.x};
@@ -110,20 +111,20 @@ void BossEnemy::cast_spell1() {
 
       auto orbit_update_func = [angular_speed, radius, angle = base_angle,
                                 center_ptr = orbit_center,
-                                prev_center = center](Vector2) mutable {
+                                prev_pos = spawn_pos](Vector2) mutable {
         const float frame_dt = GetFrameTime();
         angle += angular_speed * frame_dt;
-        const Vector2 tangent{-std::sin(angle), std::cos(angle)};
-        const Vector2 orbit_vel = Vector2Scale(tangent, angular_speed * radius);
-
         const Vector2 curr_center = *center_ptr;
-        Vector2 follow_vel{0.0F, 0.0F};
+        // 直接按精确圆周公式计算下一帧目标位置，彻底消除欧拉积分导致的外漂飞离
+        const Vector2 target_pos{curr_center.x + std::cos(angle) * radius,
+                                 curr_center.y + std::sin(angle) * radius};
+        Vector2 exact_vel{0.0F, 0.0F};
         if (frame_dt > 0.0001F) {
-          follow_vel = Vector2Scale(Vector2Subtract(curr_center, prev_center),
-                                    1.0F / frame_dt);
+          exact_vel = Vector2Scale(Vector2Subtract(target_pos, prev_pos),
+                                   1.0F / frame_dt);
         }
-        prev_center = curr_center;
-        return Vector2Add(orbit_vel, follow_vel);
+        prev_pos = target_pos;
+        return exact_vel;
       };
 
       spell_manager.add_spell(line_frame_rec, spawn_pos, init_velocity,

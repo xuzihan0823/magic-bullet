@@ -9,8 +9,8 @@ static constexpr float PLAYER_SHOOT_SPECTRUM =
     420.0f; // 自动射击范围半径（像素）
 
 struct PlayerStats {
-  float move_speed{200.0f};
-  float shoot_interval{0.45f};
+  float move_speed{230.0f};
+  float shoot_interval{0.40f};
   float shoot_range{PLAYER_SHOOT_SPECTRUM};
   int damage{4};
 };

@@ -95,21 +95,36 @@ void load() {
     return;
   }
 
-  set_sfx(Sfx::Click, 740.0f, 880.0f, 0.14f, 0.16f);
-  // 魔法普通弹：使用柔和晶莹的魔法合成音，连射更悦耳
-  g_sfx[static_cast<size_t>(Sfx::Shoot)] = make_magic_shoot(0.085f);
+  if (!load_recorded_sfx(Sfx::Click, "assets/sfx/ok1.mp3", 0.28f)) {
+    set_sfx(Sfx::Click, 740.0f, 880.0f, 0.14f, 0.16f);
+  }
+  if (!load_recorded_sfx(Sfx::Shoot, "assets/sfx/graze01.mp3", 0.14f)) {
+    g_sfx[static_cast<size_t>(Sfx::Shoot)] = make_magic_shoot(0.085f);
+  }
   if (!load_recorded_sfx(Sfx::Sniper, "assets/sfx/sniper.wav", 0.35f)) {
     set_sfx(Sfx::Sniper, 1180.0f, 320.0f, 0.22f, 0.16f, 2.8f);
   }
-  set_sfx(Sfx::EnemyHit, 620.0f, 340.0f, 0.045f, 0.07f, 6.0f);
-  set_sfx(Sfx::EnemyKill, 320.0f, 90.0f, 0.12f, 0.14f, 3.8f);
+  if (!load_recorded_sfx(Sfx::EnemyHit, "assets/sfx/graze04.mp3", 0.16f)) {
+    set_sfx(Sfx::EnemyHit, 620.0f, 340.0f, 0.045f, 0.07f, 6.0f);
+  }
+  if (!load_recorded_sfx(Sfx::EnemyKill, "assets/sfx/explosion05.mp3", 0.28f)) {
+    set_sfx(Sfx::EnemyKill, 320.0f, 90.0f, 0.12f, 0.14f, 3.8f);
+  }
   if (!load_recorded_sfx(Sfx::PlayerHit, "assets/sfx/player_hit.wav", 0.36f)) {
     set_sfx(Sfx::PlayerHit, 175.0f, 40.0f, 0.35f, 0.32f);
   }
-  set_sfx(Sfx::WaveSpawn, 220.0f, 330.0f, 0.26f, 0.11f, 2.5f);
-  set_sfx(Sfx::Upgrade, 587.0f, 1175.0f, 0.28f, 0.16f);
-  set_sfx(Sfx::Win, 587.0f, 1175.0f, 0.80f, 0.18f);
-  set_sfx(Sfx::Lose, 330.0f, 82.0f, 1.10f, 0.24f);
+  if (!load_recorded_sfx(Sfx::WaveSpawn, "assets/sfx/boss_timer1.mp3", 0.25f)) {
+    set_sfx(Sfx::WaveSpawn, 220.0f, 330.0f, 0.26f, 0.11f, 2.5f);
+  }
+  if (!load_recorded_sfx(Sfx::Upgrade, "assets/sfx/ok1.mp3", 0.35f)) {
+    set_sfx(Sfx::Upgrade, 587.0f, 1175.0f, 0.28f, 0.16f);
+  }
+  if (!load_recorded_sfx(Sfx::Win, "assets/sfx/boss_timer2-1.mp3", 0.35f)) {
+    set_sfx(Sfx::Win, 587.0f, 1175.0f, 0.80f, 0.18f);
+  }
+  if (!load_recorded_sfx(Sfx::Lose, "assets/sfx/explosion01.mp3", 0.40f)) {
+    set_sfx(Sfx::Lose, 330.0f, 82.0f, 1.10f, 0.24f);
+  }
 
   for (auto &note : g_notes) {
     note = make_tone(440.0f, 440.0f, 1.35f, 0.065f, 3.3f);

@@ -58,7 +58,9 @@ static void handle_collisions(SpellManager &sm, Player &player,
                                 PLAYER_HIT_RADIUS)) {
         player.take_damage(1);
         game_audio::play(game_audio::Sfx::PlayerHit);
-        spell.alive = false;
+        if (!spell.persist_offscreen) {
+          spell.alive = false;
+        }
       }
     }
   }
