@@ -112,9 +112,11 @@ void Player::shoot(Vector2 target_pos) {
   // 原图弹头向右，用 atan 算出朝向目标的角度
   const float rotation = std::atan2(dir.y, dir.x) * RAD2DEG;
 
-  auto update_func = [](Vector2 v) { return v; };
-  spell_manager.add_spell(bullet_rec, spawn_pos, velocity, update_func,
-                          rotation, true);
+  Spell &spell = spell_manager.add_spell(bullet_rec, spawn_pos, velocity);
+  spell.from_player = true;
+  spell.rotation = rotation;
+  spell.motion = SpellMotion::Homing;
+  spell.homing_turn_rate = 5.5F;
   game_audio::play(game_audio::Sfx::Shoot);
 }
 
@@ -131,11 +133,12 @@ void Player::shoot_sniper(Vector2 target_pos) {
   // 高速直线穿透弹：不追踪、1.5 倍基础伤害、可穿透 2 个敌人
   const Vector2 velocity = Vector2Scale(dir, 1200.0F);
   const float rotation = std::atan2(dir.y, dir.x) * RAD2DEG;
-  auto update_func = [](Vector2 v) { return v; };
-  spell_manager.add_spell(sniper_rec, spawn_pos, velocity, update_func,
-                          rotation, /*from_player=*/true, /*lifetime=*/-1.0F,
-                          /*damage=*/stats.damage * 1.5, /*homing=*/false,
-                          /*pierce=*/2, /*draw_scale=*/1.3F);
+  Spell &spell = spell_manager.add_spell(sniper_rec, spawn_pos, velocity);
+  spell.from_player = true;
+  spell.rotation = rotation;
+  spell.damage = static_cast<int>(stats.damage * 1.5F);
+  spell.pierce = 2;
+  spell.draw_scale = 1.3F;
   game_audio::play(game_audio::Sfx::Sniper);
 }
 

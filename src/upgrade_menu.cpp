@@ -1,7 +1,6 @@
 #include "upgrade_menu.h"
 #include "game_font.h"
 #include <algorithm>
-#include <vector>
 
 namespace {
 constexpr float CARD_W = 240.0f;
@@ -22,54 +21,67 @@ Color roll_tier_color(int value, int min_val, int max_val) {
   return SKYBLUE; // 普通数值（蓝色）
 }
 
-UpgradeOption roll_option_by_type(int type_id) {
-  switch (type_id) {
-  case 0: {
+UpgradeOption roll_option_by_type(UpgradeType type) {
+  switch (type) {
+  case UpgradeType::Speed: {
     const int pct = GetRandomValue(10, 30);
-    return {"Swift Boots", TextFormat("Move Speed +%d%%", pct),
-            roll_tier_color(pct, 10, 30), [pct](Player &p) {
-              p.stats.move_speed *= (1.0f + static_cast<float>(pct) / 100.0f);
-            }}; // 移动速递
+    return {type, pct, "Swift Boots", TextFormat("Move Speed +%d%%", pct),
+            roll_tier_color(pct, 10, 30)};
   }
-  case 1: {
+  case UpgradeType::FireRate: {
     const int pct = GetRandomValue(10, 30);
-    return {"Rapid Fire", TextFormat("Fire Rate +%d%%", pct),
-            roll_tier_color(pct, 10, 30), [pct](Player &p) {
-              const float factor =
-                  1.0f / (1.0f + static_cast<float>(pct) / 100.0f);
-              p.stats.shoot_interval =
-                  std::max(0.05f, p.stats.shoot_interval * factor);
-            }}; // 射击速度
+    return {type, pct, "Rapid Fire", TextFormat("Fire Rate +%d%%", pct),
+            roll_tier_color(pct, 10, 30)};
   }
-  case 2: {
+  case UpgradeType::Damage: {
     const int dmg = GetRandomValue(1, 3);
-    return {"Power Shot", TextFormat("Bullet Damage +%d", dmg),
-            roll_tier_color(dmg, 1, 3),
-            [dmg](Player &p) { p.stats.damage += dmg; }}; // 攻击
+    return {type, dmg, "Power Shot", TextFormat("Bullet Damage +%d", dmg),
+            roll_tier_color(dmg, 1, 3)};
   }
-  case 3: {
-    const int rng = GetRandomValue(40, 120);
-    return {"Long Reach", TextFormat("Attack Range +%d", rng),
-            roll_tier_color(rng, 40, 120), [rng](Player &p) {
-              p.stats.shoot_range += static_cast<float>(rng);
-            }};
-  } // 攻击范围
-  default: {
-    const int hp_gain = GetRandomValue(15, 45);
-    return {"Vitality", TextFormat("Max HP +%d & Heal", hp_gain),
-            roll_tier_color(hp_gain, 15, 45), [hp_gain](Player &p) {
-              p.max_hp += hp_gain;
-              p.heal(hp_gain);
-            }}; // 回复生命
+  case UpgradeType::Range: {
+    const int range = GetRandomValue(40, 120);
+    return {type, range, "Long Reach", TextFormat("Attack Range +%d", range),
+            roll_tier_color(range, 40, 120)};
+  }
+  case UpgradeType::Health: {
+    const int hp = GetRandomValue(15, 45);
+    return {type, hp, "Vitality", TextFormat("Max HP +%d & Heal", hp),
+            roll_tier_color(hp, 15, 45)};
   }
   }
 }
 } // namespace
 
+void UpgradeOption::apply(Player &player) const {
+  switch (type) {
+  case UpgradeType::Speed:
+    player.stats.move_speed *= 1.0F + value / 100.0F;
+    break;
+  case UpgradeType::FireRate: {
+    const float factor = 1.0F / (1.0F + value / 100.0F);
+    player.stats.shoot_interval =
+        std::max(0.05F, player.stats.shoot_interval * factor);
+    break;
+  }
+  case UpgradeType::Damage:
+    player.stats.damage += value;
+    break;
+  case UpgradeType::Range:
+    player.stats.shoot_range += value;
+    break;
+  case UpgradeType::Health:
+    player.max_hp += value;
+    player.heal(value);
+    break;
+  }
+}
+
 UpgradeMenu::UpgradeMenu() { open(); }
 
 void UpgradeMenu::open() {
-  std::vector<int> type_ids{0, 1, 2, 3, 4};
+  std::array<UpgradeType, 5> type_ids{
+      UpgradeType::Speed, UpgradeType::FireRate, UpgradeType::Damage,
+      UpgradeType::Range, UpgradeType::Health};
   for (int i = static_cast<int>(type_ids.size()) - 1; i > 0; --i) {
     const int j = GetRandomValue(0, i);
     std::swap(type_ids[i], type_ids[j]);
@@ -104,7 +116,7 @@ bool UpgradeMenu::update(Player &player) {
     }
   }
 
-  if (picked >= 0 && picked < 3 && choices[picked].apply) {
+  if (picked >= 0 && picked < 3) {
     choices[picked].apply(player);
     return true;
   }

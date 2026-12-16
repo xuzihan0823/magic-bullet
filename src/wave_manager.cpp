@@ -40,16 +40,16 @@ WaveManager::WaveConfig WaveManager::get_level_config(int level_num) {
 
 int WaveManager::count_alive_minions() const {
   int count = 0;
-  for (const auto &enemy : enemy_manager.enemies) {
+  for (const auto &enemy : enemy_manager.enemies()) {
     if (enemy && enemy->is_alive() && !enemy->is_boss) {
       ++count;
     }
   }
   return count;
-}
+} // 数场上小怪的存活数量
 
 bool WaveManager::has_alive_boss() const {
-  for (const auto &enemy : enemy_manager.enemies) {
+  for (const auto &enemy : enemy_manager.enemies()) {
     if (enemy && enemy->is_alive() && enemy->is_boss) {
       return true;
     }
@@ -66,7 +66,7 @@ void WaveManager::start_wave(int level_num, Vector2 player_pos) {
 
   // 开局立刻刷第 1 波小怪；Boss 关同时刷出 Boss
   if (current_config.has_boss) {
-    enemy_manager.spawn<BossEnemy>();
+    enemy_manager.spawn_boss();
   }
   spawn_cluster(player_pos);
 }
@@ -210,7 +210,7 @@ void WaveManager::spawn_cluster(Vector2 player_pos) {
       const Vector2 cand_center{candidate.x + 25.0f, candidate.y + 34.0f};
 
       float nearest_enemy = 1e9f;
-      for (const auto &enemy : enemy_manager.enemies) {
+      for (const auto &enemy : enemy_manager.enemies()) {
         if (!enemy || !enemy->is_alive()) {
           continue;
         }
@@ -230,9 +230,9 @@ void WaveManager::spawn_cluster(Vector2 player_pos) {
     }
 
     if (GetRandomValue(1, 100) <= current_config.enemy2_chance) {
-      enemy_manager.spawn<Normal_enemy_2>(best_pos);
+      enemy_manager.spawn_charger(best_pos);
     } else {
-      enemy_manager.spawn<Normal_enemy_1>(best_pos);
+      enemy_manager.spawn_ranged(best_pos);
     }
   }
 }

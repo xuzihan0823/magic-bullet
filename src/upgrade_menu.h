@@ -4,14 +4,17 @@
 #include "Player.h"
 #include "raylib.h"
 #include <array>
-#include <functional>
 #include <string>
 
+enum class UpgradeType { Speed, FireRate, Damage, Range, Health };
+
 struct UpgradeOption {
+  UpgradeType type;
+  int value;
   std::string title;
   std::string desc;
   Color accent_color{SKYBLUE};
-  std::function<void(Player &)> apply;
+  void apply(Player &player) const;
 };
 
 class UpgradeMenu {

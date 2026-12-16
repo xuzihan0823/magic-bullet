@@ -30,25 +30,50 @@ EnemyManager::~EnemyManager() {
   UnloadTexture(enemy2_texture);
 }
 
+void EnemyManager::register_enemy(Enemy &enemy) {
+  enemy.id = next_id++;
+  active.push_back(&enemy);
+}
+
+Normal_enemy_1 &EnemyManager::spawn_ranged(Vector2 position) {
+  auto &enemy = ranged.emplace_back(spell_manager, position);
+  register_enemy(enemy);
+  return enemy;
+}
+
+Normal_enemy_2 &EnemyManager::spawn_charger(Vector2 position) {
+  auto &enemy = chargers.emplace_back(spell_manager, position);
+  register_enemy(enemy);
+  return enemy;
+}
+
+BossEnemy &EnemyManager::spawn_boss() {
+  auto &enemy = bosses.emplace_back(spell_manager);
+  register_enemy(enemy);
+  return enemy;
+}
+
+static bool is_dead(const Enemy &enemy) { return !enemy.is_alive(); }
+
 void EnemyManager::update(Vector2 player_pos) {
-  for (auto &enemy : enemies) {
-    if (enemy && enemy->is_alive()) {
+  for (auto &enemy : active) {
+    if (enemy->is_alive()) {
       enemy->update(player_pos);
     }
   }
 
   // 敌人之间防重叠分离：两两检测间距，重叠时沿连线互相推开（Boss 不被小怪推动）
-  const size_t n = enemies.size();
+  const size_t n = active.size();
   for (size_t i = 0; i < n; ++i) {
-    auto &a = enemies[i];
-    if (!a || !a->is_alive()) {
+    auto &a = active[i];
+    if (!a->is_alive()) {
       continue;
     }
     const float ra =
         std::max(a->get_body_collision_radius(), a->get_hit_radius() * 1.5f);
     for (size_t j = i + 1; j < n; ++j) {
-      auto &b = enemies[j];
-      if (!b || !b->is_alive()) {
+      auto &b = active[j];
+      if (!b->is_alive()) {
         continue;
       }
       const float rb =
@@ -81,20 +106,25 @@ void EnemyManager::update(Vector2 player_pos) {
     }
   }
 
-  // 清理已死亡（或后续可扩展为出界）的敌人
-  std::erase_if(enemies, [](const std::unique_ptr<Enemy> &enemy) {
-    return !enemy || !enemy->is_alive();
+  // 先移除索引中的指针，再销毁对应对象。
+  const auto removed = std::erase_if(active, [](const Enemy *e) {
+    return !e->is_alive();
   });
+  if (removed > 0) {
+    ranged.remove_if(is_dead);
+    chargers.remove_if(is_dead);
+    bosses.remove_if(is_dead);
+  }
 }
 
 void EnemyManager::draw() const {
-  for (const auto &enemy : enemies) {
-    if (enemy && enemy->is_alive()) {
+  for (const auto &enemy : active) {
+    if (enemy->is_alive()) {
       if (enemy->is_boss) {
         enemy->draw(boss_texture);
-      } else if (dynamic_cast<const Normal_enemy_1 *>(enemy.get()) != nullptr) {
+      } else if (dynamic_cast<const Normal_enemy_1 *>(enemy) != nullptr) {
         enemy->draw(enemy1_texture);
-      } else if (dynamic_cast<const Normal_enemy_2 *>(enemy.get()) != nullptr) {
+      } else if (dynamic_cast<const Normal_enemy_2 *>(enemy) != nullptr) {
         enemy->draw(enemy2_texture);
       } else {
         enemy->draw(texture);
@@ -103,15 +133,20 @@ void EnemyManager::draw() const {
   }
 }
 
-void EnemyManager::clear() { enemies.clear(); }
+void EnemyManager::clear() {
+  active.clear();
+  ranged.clear();
+  chargers.clear();
+  bosses.clear();
+}
 
 std::optional<Vector2>
 EnemyManager::get_nearest_enemy_pos(Vector2 from_pos) const {
   std::optional<Vector2> nearest_pos;
   float min_dist_sq = std::numeric_limits<float>::max();
 
-  for (const auto &enemy : enemies) {
-    if (!enemy || !enemy->is_alive()) {
+  for (const auto &enemy : active) {
+    if (!enemy->is_alive()) {
       continue;
     }
     const Vector2 center = enemy->get_center_position();

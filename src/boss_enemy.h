@@ -2,7 +2,6 @@
 #define TOUHOU_BOSS_ENEMY_H
 
 #include "enemy.h"
-#include <memory>
 
 const float BOSS_FRAME_WIDTH{132.0F};
 const float BOSS_FRAME_HEIGHT{137.0F};
@@ -21,6 +20,7 @@ public:
 
 protected:
   void update_frame() override;
+  void update_attack() override;
   void update_move(Vector2 player_pos, float dt) override;
 
 private:
@@ -29,7 +29,8 @@ private:
   int spell2_count{0};
   enum class State { APPROACH, ESCAPE };
   State state{State::APPROACH};
-  std::shared_ptr<Vector2> orbit_center{std::make_shared<Vector2>()};
+  enum class Attack { Ring, Aimed, Cooldown };
+  Attack attack{Attack::Ring};
 
   void cool_down();
   void cast_spell1();

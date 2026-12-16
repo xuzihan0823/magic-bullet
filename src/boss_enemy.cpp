@@ -20,7 +20,6 @@ BossEnemy::BossEnemy(SpellManager &sm)
   body_collision_radius = 34.0f;
   contact_damage = 10;
   curr_frame_rec = {0.0F, 0.0F, BOSS_FRAME_WIDTH, 127.0F};
-  behavior_update_func = [this]() { cast_spell1(); };
 }
 
 void BossEnemy::draw(const Texture2D &texture) const {
@@ -71,6 +70,20 @@ void BossEnemy::update_frame() {
   }
 }
 
+void BossEnemy::update_attack() {
+  switch (attack) {
+  case Attack::Ring:
+    cast_spell1();
+    break;
+  case Attack::Aimed:
+    cast_spell2();
+    break;
+  case Attack::Cooldown:
+    cool_down();
+    break;
+  }
+}
+
 void BossEnemy::cool_down() {
   behavior_timer += GetFrameTime();
   if (behavior_timer < BOSS_COOLDOWN_TIME) {
@@ -78,9 +91,9 @@ void BossEnemy::cool_down() {
   }
   behavior_timer = 0.0F;
   if (std::rand() % 100 < 70) {
-    behavior_update_func = [this]() { cast_spell1(); };
+    attack = Attack::Ring;
   } else {
-    behavior_update_func = [this]() { cast_spell2(); };
+    attack = Attack::Aimed;
   }
 }
 
@@ -88,48 +101,25 @@ void BossEnemy::cast_spell1() {
   constexpr float ring_interval = 0.65F; // 环形弹幕发射间隔
   const float dt = GetFrameTime();
   const Vector2 center = get_center_position();
-  *orbit_center = center;
+  spell_manager.boss_center = center;
 
   // 1. 首次调用生成围绕 Boss 持续旋转的线性弹幕（常驻存在，无冷却）
   if (spell1_step == 0) {
     constexpr int line_count = 7;
     constexpr float start_radius = 55.0F;
-    constexpr float radius_step =
-        60.0F; // 相邻弹幕中心距 72px（净空约 48px，足够玩家穿过并留容错）
-    constexpr float angular_speed = 2.0F; // 旋转角速度（弧度/秒）
+    constexpr float radius_step = 60.0F;
     const float base_angle = spell1_radian_degree;
     const Vector2 radial_dir{std::cos(base_angle), std::sin(base_angle)};
-    const Vector2 tangent_dir{-radial_dir.y, radial_dir.x};
     const Rectangle line_frame_rec{380.0F, 211.0F, 24.0F, 24.0F};
 
     for (int i = 0; i < line_count; ++i) {
       const float radius = start_radius + static_cast<float>(i) * radius_step;
       const Vector2 spawn_pos =
           Vector2Add(center, Vector2Scale(radial_dir, radius));
-      const Vector2 init_velocity =
-          Vector2Scale(tangent_dir, angular_speed * radius);
-
-      auto orbit_update_func = [angular_speed, radius, angle = base_angle,
-                                center_ptr = orbit_center,
-                                prev_pos = spawn_pos](Vector2) mutable {
-        const float frame_dt = GetFrameTime();
-        angle += angular_speed * frame_dt;
-        const Vector2 curr_center = *center_ptr;
-        // 直接按精确圆周公式计算下一帧目标位置，彻底消除欧拉积分导致的外漂飞离
-        const Vector2 target_pos{curr_center.x + std::cos(angle) * radius,
-                                 curr_center.y + std::sin(angle) * radius};
-        Vector2 exact_vel{0.0F, 0.0F};
-        if (frame_dt > 0.0001F) {
-          exact_vel = Vector2Scale(Vector2Subtract(target_pos, prev_pos),
-                                   1.0F / frame_dt);
-        }
-        prev_pos = target_pos;
-        return exact_vel;
-      };
-
-      spell_manager.add_spell(line_frame_rec, spawn_pos, init_velocity,
-                              orbit_update_func, 0.0F, false, -1.0F, 0, false,
-                              0, 1.0F, 0.0F, /*persist_offscreen=*/true);
+      Spell &spell = spell_manager.add_spell(line_frame_rec, spawn_pos, {});
+      spell.motion = SpellMotion::Orbit;
+      spell.orbit_radius = radius;
+      spell.orbit_angle = base_angle;
     }
     spell1_step = 1;
     behavior_timer = ring_interval; // 立即触发第一波环形弹幕
@@ -150,7 +140,7 @@ void BossEnemy::cast_spell2() {
 
   behavior_timer = 0.0F;
   spell2_count = 0;
-  behavior_update_func = [this]() { cool_down(); };
+  attack = Attack::Cooldown;
 }
 void BossEnemy::update_move(Vector2 player_pos, float dt) {
   state = (hp > 50) ? State::APPROACH : State::ESCAPE;

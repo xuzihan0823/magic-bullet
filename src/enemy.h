@@ -2,7 +2,7 @@
 
 #include "raylib.h"
 #include "spell_manager.h"
-#include <functional>
+#include <cstdint>
 
 constexpr float ENEMY_FRAME_TIME{0.3F};
 constexpr float ENEMY_DRAW_SCALE{0.55F};
@@ -34,7 +34,7 @@ public:
   float frame_timer{0.0F};
   float behavior_timer{0.0F}; // enemy行为计时器
   SpellManager &spell_manager;
-  std::function<void()> behavior_update_func;
+  std::uint64_t id{0}; // 穿透弹按编号识别目标，避免复用已死亡敌人的地址
 
   float hit_radius{ENEMY_HIT_RADIUS};
   float body_collision_radius{0.0f}; // 本体碰撞体积半径（<=0 表示无碰撞伤害）
@@ -68,6 +68,7 @@ protected:
   // 子类重写此方法以实现各自独立的移动逻辑（默认静止）
   virtual void update_move(Vector2 player_pos, float dt) {}
   virtual void update_frame() {}
+  virtual void update_attack() {}
 
   // 子类可复用的基础弹幕发射原语
   void evade_from(Vector2 player_pos, float speed, float dt,
@@ -93,7 +94,7 @@ private:
   Vector2 wander_dir{1.0f, 0.0f};
   float wander_duration{1.5f};
   void pick_wander_dir();
-  void update_attack();
+  void update_attack() override;
 };
 class Normal_enemy_2 : public Enemy {
 public:
@@ -113,5 +114,5 @@ private:
   float dash_duration{1.0f};
   float dash_cooldown{0.60f};
   float shoot_interval{1.8f}; // enemy2的发射间隔
-  void update_attack();
+  void update_attack() override;
 };

@@ -1,4 +1,5 @@
 #include "spell_manager.h"
+#include "enemy_manager.h"
 #include "game_font.h"
 #include "raylib.h"
 #include "raymath.h"
@@ -19,33 +20,16 @@ void SpellManager::draw() const {
   game_font::draw_ui(std::format("Spells: {}", spells.size()).c_str(), 110.0f,
                      10.0f, 18.0f, LIGHTGRAY);
 }
-void SpellManager::add_spell(const Rectangle frame_rec, const Vector2 &position,
-                             const Vector2 &velocity,
-                             std::function<Vector2(Vector2)> update_func,
-                             float rotation, bool from_player, float lifetime,
-                             int damage, bool homing, int pierce,
-                             float draw_scale, float homing_turn_rate,
-                             bool persist_offscreen) {
-  Spell new_spell;
-  new_spell.frame_rec = frame_rec;
-  new_spell.position = position;
-  new_spell.velocity = velocity;
-  new_spell.update_func = update_func;
-  new_spell.from_player = from_player;
-  new_spell.rotation = rotation;
-  new_spell.lifetime = lifetime;
-  new_spell.damage = damage;
-  new_spell.homing = homing;
-  new_spell.homing_turn_rate =
-      homing_turn_rate >= 0.0F ? homing_turn_rate : (from_player ? 5.5F : 0.0F);
-  new_spell.pierce = pierce;
-  new_spell.draw_scale = draw_scale;
-  new_spell.persist_offscreen = persist_offscreen;
-  spells.push_back(std::move(new_spell));
+Spell &SpellManager::add_spell(Rectangle frame_rec, Vector2 position,
+                               Vector2 velocity) {
+  Spell &spell = spells.emplace_back();
+  spell.frame_rec = frame_rec;
+  spell.position = position;
+  spell.velocity = velocity;
+  return spell;
 }
-void Spell::update(
-    const std::function<std::optional<Vector2>(Vector2)> &target_finder,
-    std::optional<Vector2> player_pos) {
+
+void Spell::update(std::optional<Vector2> target, Vector2 boss_center) {
   const float dt = GetFrameTime();
   if (lifetime >= 0.0F) {
     lifetime -= dt;
@@ -54,17 +38,15 @@ void Spell::update(
       return;
     }
   }
-  velocity = update_func(velocity);
-
-  // 启用追踪的子弹：玩家弹追踪最近敌人，敌方弹追踪玩家
-  if (homing && homing_turn_rate > 0.0F) {
-    std::optional<Vector2> target;
-    if (from_player && target_finder) {
-      target = target_finder(position);
-    } else if (!from_player) {
-      target = player_pos;
-    }
-    if (target.has_value()) {
+  switch (motion) {
+  case SpellMotion::Orbit:
+    // 每帧直接计算圆上的位置，不沿切线累加，半径不会越来越大。
+    orbit_angle += 2.0F * dt;
+    position = {boss_center.x + std::cos(orbit_angle) * orbit_radius,
+                boss_center.y + std::sin(orbit_angle) * orbit_radius};
+    return;
+  case SpellMotion::Homing:
+    if (target && homing_turn_rate > 0.0F) {
       const Vector2 desired = Vector2Subtract(*target, position);
       const float speed = Vector2Length(velocity);
       if (speed > 0.001F && Vector2LengthSqr(desired) > 1.0F) {
@@ -80,6 +62,9 @@ void Spell::update(
         }
       }
     }
+    break;
+  case SpellMotion::Straight:
+    break;
   }
 
   auto scaled_velocity = Vector2Scale(velocity, dt);
@@ -92,17 +77,23 @@ void Spell::draw(const Texture2D &texture) const {
   Vector2 origin{draw_w / 2.0F, draw_h / 2.0F};
   DrawTexturePro(texture, frame_rec, dest, origin, rotation, WHITE);
 }
-void SpellManager::update(
-    const std::function<std::optional<Vector2>(Vector2)> &target_finder,
-    std::optional<Vector2> player_pos) {
+void SpellManager::update(const EnemyManager &enemies, Vector2 player_pos) {
   for (auto &spell : spells) {
-    spell.update(target_finder, player_pos);
+    std::optional<Vector2> target;
+    if (spell.motion == SpellMotion::Homing) {
+      if (spell.from_player) {
+        target = enemies.get_nearest_enemy_pos(spell.position);
+      } else {
+        target = player_pos;
+      }
+    }
+    spell.update(target, boss_center);
   }
   std::erase_if(spells, [](const Spell &s) {
     if (!s.alive) {
       return true;
     }
-    if (s.persist_offscreen) {
+    if (s.motion == SpellMotion::Orbit) {
       return false;
     }
     return s.position.x < -50 || s.position.x > GetScreenWidth() + 50 ||

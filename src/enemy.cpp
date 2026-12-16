@@ -47,9 +47,7 @@ void Enemy::update(Vector2 player_pos) {
   target_player_pos = player_pos;
   update_frame();
   update_move(player_pos, dt);
-  if (behavior_update_func) {
-    behavior_update_func();
-  }
+  update_attack();
 }
 void Enemy::evade_from(Vector2 player_pos, float speed, float dt,
                        float margin_x, float max_y_ratio) {
@@ -113,10 +111,12 @@ void Enemy::fire_aimed_bullet(float speed, Rectangle frame_rec, float lifetime,
 
   const Vector2 spawn_pos = Vector2Add(center, Vector2Scale(direction, 16.0F));
   const Vector2 bullet_vel = Vector2Scale(direction, speed);
-  auto update_func = [](Vector2 v) { return v; };
-  spell_manager.add_spell(frame_rec, spawn_pos, bullet_vel, update_func, 0.0F,
-                          false, lifetime, 0, homing, 0, 1.0F,
-                          homing_turn_rate);
+  Spell &spell = spell_manager.add_spell(frame_rec, spawn_pos, bullet_vel);
+  spell.lifetime = lifetime;
+  if (homing) {
+    spell.motion = SpellMotion::Homing;
+    spell.homing_turn_rate = homing_turn_rate;
+  }
 }
 // 环形弹幕
 void Enemy::fire_ring_bullets(int count, float speed, float angle_offset,
@@ -125,7 +125,6 @@ void Enemy::fire_ring_bullets(int count, float speed, float angle_offset,
     return;
   }
   const Vector2 center = get_center_position();
-  auto update_func = [](Vector2 v) { return v; };
 
   for (int i = 0; i < count; ++i) {
     const float angle =
@@ -134,7 +133,7 @@ void Enemy::fire_ring_bullets(int count, float speed, float angle_offset,
     const Vector2 spawn_pos =
         Vector2Add(center, Vector2Scale(direction, 16.0F));
     const Vector2 bullet_vel = Vector2Scale(direction, speed);
-    spell_manager.add_spell(frame_rec, spawn_pos, bullet_vel, update_func);
+    spell_manager.add_spell(frame_rec, spawn_pos, bullet_vel);
   }
 }
 
@@ -143,7 +142,6 @@ Normal_enemy_1::Normal_enemy_1(SpellManager &sm, Vector2 spawn_pos)
             /*hit_radius=*/14.0f, /*is_boss=*/false) {
   curr_frame_rec = {0.0F, 0.0F, ENEMY1_FRAME_WIDTH, ENEMY1_FRAME_HEIGHT};
   pick_wander_dir();
-  behavior_update_func = [this]() { update_attack(); };
 } // 远程怪
 
 void Normal_enemy_1::pick_wander_dir() {
@@ -209,7 +207,6 @@ Normal_enemy_2::Normal_enemy_2(SpellManager &sm, Vector2 spawn_pos)
   body_collision_radius = 22.0f;
   contact_damage = 3;
   curr_frame_rec = {0.0F, 0.0F, ENEMY2_FRAME_WIDTH, ENEMY2_FRAME_HEIGHT};
-  behavior_update_func = [this]() { update_attack(); };
 }
 
 void Normal_enemy_2::update_frame() {
